@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Weather Dashboard - {{ location_data.name|default:location }}</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #e0f0ff;
+            margin: 0;
+            padding: 1rem;
+            color: #222;
+        }
+        header, main, section {
+            max-width: 900px;
+            margin: 0 auto 2rem auto;
+            background: white;
+            border-radius: 8px;
+            padding: 1rem 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        header h1 {
+            margin-top: 0;
+            font-size: 2rem;
+            color: #007bff;
+        }
+        .location-info p {
+            margin: 0.2rem 0;
+            font-size: 0.9rem;
+            color: #555;
+        }
+        .current-weather {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .current-weather img {
+            width: 64px;
+            height: 64px;
+        }
+        .current-details {
+            font-size: 1.1rem;
+        }
+        .forecast-day {
+            border-top: 1px solid #ddd;
+            padding: 1rem 0;
+        }
+        .forecast-day:first-child {
+            border-top: none;
+        }
+        .forecast-header {
+            font-weight: 600;
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+            color: #007bff;
+        }
+        .day-summary {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 0.5rem;
+        }
+        .day-summary img {
+            width: 48px;
+            height: 48px;
+        }
+        .hourly-forecast {
+            overflow-x: auto;
+            white-space: nowrap;
+            padding-bottom: 0.5rem;
+        }
+        .hour-block {
+            display: inline-block;
+            width: 80px;
+            margin-right: 0.5rem;
+            background: #f0f8ff;
+            border-radius: 6px;
+            padding: 0.5rem;
+            text-align: center;
+            font-size: 0.85rem;
+        }
+        .alerts {
+            background: #fff3cd;
+            border: 1px solid #ffeeba;
+            border-radius: 6px;
+            padding: 1rem;
+            color: #856404;
+        }
+        .alert-item {
+            margin-bottom: 0.75rem;
+        }
+        .alert-item:last-child {
+            margin-bottom: 0;
+        }
+        .alert-type {
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Weather Dashboard - {{ location_data.name|default:location }}</h1>
+        <div class="location-info">
+            <p><strong>Region:</strong> {{ location_data.region }}</p>
+            <p><strong>Country:</strong> {{ location_data.country }}</p>
+            <p><strong>Coordinates:</strong> {{ location_data.lat }}, {{ location_data.lon }}</p>
+            <p><strong>Local Time:</strong> {{ location_data.localtime }}</p>
+        </div>
+    </header>
+
+    <main>
+        <section aria-labelledby="current-weather-heading">
+            <h2 id="current-weather-heading">Current Weather</h2>
+            {% if current %}
+            <div class="current-weather">
+                {% if current.condition.icon %}
+                    <img src="https:{{ current.condition.icon }}" alt="{{ current.condition.text }}" />
+                {% endif %}
+                <div class="current-details">
+                    <p><strong>Temperature:</strong> {{ current.temp_c }} °C / {{ current.temp_f }} °F</p>
+                    <p><strong>Condition:</strong> {{ current.condition.text }}</p>
+                    <p><strong>Humidity:</strong> {{ current.humidity }}%</p>
+                    <p><strong>Wind:</strong> {{ current.wind_kph }} kph ({{ current.wind_dir }})</p>
+                    <p><strong>Feels Like:</strong> {{ current.feelslike_c }} °C / {{ current.feelslike_f }} °F</p>
+                    <p><strong>UV Index:</strong> {{ current.uv }}</p>
+                </div>
+            </div>
+            {% else %}
+                <p>No current weather data available.</p>
+            {% endif %}
+        </section>
+
+        <section aria-labelledby="forecast-heading">
+            <h2 id="forecast-heading">Forecast</h2>
+            {% if forecast.forecastday %}
+                {% for day in forecast.forecastday %}
+                    <article class="forecast-day" aria-label="Forecast for {{ day.date }}">
+                        <div class="forecast-header">{{ day.date }}</div>
+                        <div class="day-summary">
+                            {% if day.day.condition.icon %}
+                                <img src="https:{{ day.day.condition.icon }}" alt="{{ day.day.condition.text }}" />
+                            {% endif %}
+                            <div>
+                                <p><strong>Max Temp:</strong> {{ day.day.maxtemp_c }} °C / {{ day.day.maxtemp_f }} °F</p>
+                                <p><strong>Min Temp:</strong> {{ day.day.mintemp_c }} °C / {{ day.day.mintemp_f }} °F</p>
+                                <p><strong>Condition:</strong> {{ day.day.condition.text }}</p>
+                                <p><strong>Chance of Rain:</strong> {{ day.day.daily_chance_of_rain }}%</p>
+                                <p><strong>UV Index:</strong> {{ day.day.uv }}</p>
+                            </div>
+                        </div>
+                        <div class="hourly-forecast" aria-label="Hourly forecast for {{ day.date }}">
+                            {% for hour in day.hour %}
+                                <div class="hour-block" tabindex="0">
+                                    <p><strong>{{ hour.time|slice:"11:16" }}</strong></p>
+                                    {% if hour.condition.icon %}
+                                        <img src="https:{{ hour.condition.icon }}" alt="{{ hour.condition.text }}" />
+                                    {% endif %}
+                                    <p>{{ hour.temp_c }} °C</p>
+                                    <p>{{ hour.chance_of_rain }}% rain</p>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </article>
+                {% endfor %}
+            {% else %}
+                <p>No forecast data available.</p>
+            {% endif %}
+        </section>
+
+        <section aria-labelledby="alerts-heading">
+            <h2 id="alerts-heading">Weather Alerts</h2>
+            {% if alerts and alerts.alerts %}
+                <div class="alerts">
+                    {% for alert in alerts.alerts %}
+                        <div class="alert-item">
+                            <p class="alert-type">{{ alert.headline }}</p>
+                            <p>{{ alert.msg }}</p>
+                            <p><strong>Severity:</strong> {{ alert.severity }}</p>
+                            <p><strong>Effective:</strong> {{ alert.effective }}</p>
+                            <p><strong>Expires:</strong> {{ alert.expires }}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p>No active weather alerts.</p>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>
