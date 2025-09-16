@@ -99,6 +99,7 @@
         }
     </style>
 </head>
+
 <body>
     <header>
         <h1>Weather Dashboard - {{ location_data.name|default:location }}</h1>
@@ -108,6 +109,32 @@
             <p><strong>Coordinates:</strong> {{ location_data.lat }}, {{ location_data.lon }}</p>
             <p><strong>Local Time:</strong> {{ location_data.localtime }}</p>
         </div>
+        <script>
+            // Only attempt geolocation if not already set via ?location=
+            function getQueryParam(param) {
+                let urlParams = new URLSearchParams(window.location.search);
+                return urlParams.get(param);
+            }
+    
+            // Run only if user hasn't already specified location
+            if (!getQueryParam("location")) {
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        function(position) {
+                            // Success: reload with coords
+                            window.location.replace("?location=" + position.coords.latitude + "," + position.coords.longitude);
+                        },
+                        function(error) {
+                            // Failure or denied: reload with Nairobi
+                            window.location.replace("?location=Nairobi");
+                        }
+                    );
+                } else {
+                    // Geolocation not supported: reload with Nairobi
+                    window.location.replace("?location=Nairobi");
+                }
+            }
+            </script>
     </header>
 
     <main>
