@@ -1,9 +1,6 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Weather Dashboard - {{ location_data.name|default:location }}</title>
+{%extends 'base.html'%}
+
+{% block content %}
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -98,9 +95,7 @@
             font-weight: 700;
         }
     </style>
-</head>
 
-<body>
     <header>
         <h1>Weather Dashboard - {{ location_data.name|default:location }}</h1>
         <div class="location-info">
@@ -215,5 +210,5 @@
             {% endif %}
         </section>
     </main>
-</body>
-</html>
+
+{%endblock%}
