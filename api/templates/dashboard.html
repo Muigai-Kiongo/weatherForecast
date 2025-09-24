@@ -1,214 +1,486 @@
-{%extends 'base.html'%}
-
+{% extends 'base.html' %}
 {% block content %}
-    <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #e0f0ff;
-            margin: 0;
-            padding: 1rem;
-            color: #222;
-        }
-        header, main, section {
-            max-width: 900px;
-            margin: 0 auto 2rem auto;
-            background: white;
-            border-radius: 8px;
-            padding: 1rem 1.5rem;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-        }
-        header h1 {
-            margin-top: 0;
-            font-size: 2rem;
-            color: #007bff;
-        }
-        .location-info p {
-            margin: 0.2rem 0;
-            font-size: 0.9rem;
-            color: #555;
-        }
-        .current-weather {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-            margin-top: 1rem;
-        }
-        .current-weather img {
-            width: 64px;
-            height: 64px;
-        }
-        .current-details {
-            font-size: 1.1rem;
-        }
-        .forecast-day {
-            border-top: 1px solid #ddd;
-            padding: 1rem 0;
-        }
-        .forecast-day:first-child {
-            border-top: none;
-        }
-        .forecast-header {
-            font-weight: 600;
-            font-size: 1.2rem;
-            margin-bottom: 0.5rem;
-            color: #007bff;
-        }
-        .day-summary {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-            margin-bottom: 0.5rem;
-        }
-        .day-summary img {
-            width: 48px;
-            height: 48px;
-        }
-        .hourly-forecast {
-            overflow-x: auto;
-            white-space: nowrap;
-            padding-bottom: 0.5rem;
-        }
-        .hour-block {
-            display: inline-block;
-            width: 80px;
-            margin-right: 0.5rem;
-            background: #f0f8ff;
-            border-radius: 6px;
-            padding: 0.5rem;
-            text-align: center;
-            font-size: 0.85rem;
-        }
-        .alerts {
-            background: #fff3cd;
-            border: 1px solid #ffeeba;
-            border-radius: 6px;
-            padding: 1rem;
-            color: #856404;
-        }
-        .alert-item {
-            margin-bottom: 0.75rem;
-        }
-        .alert-item:last-child {
-            margin-bottom: 0;
-        }
-        .alert-type {
-            font-weight: 700;
-        }
-    </style>
+<style>
+  main {
+    width: 100vw;
+    padding: 0;
+  }
+  .dashboard-header-info {
+    margin-top: 0;
+    width: 100vw;
+    background: #f0f6ff;
+    color: #1a3850;
+    border-radius: 0;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    padding: 1.2rem 3vw 0.8rem 3vw;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    position: relative;
+  }
+  .dashboard-header-title {
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #007bff;
+    margin: 0 0 0.2rem 0;
+  }
+  .dashboard-header-location {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    font-size: 1.07rem;
+    color: #1a3850;
+    margin-bottom: 0.1rem;
+    margin-top: 0.1rem;
+  }
+  .dashboard-navbar {
+    display: flex;
+    justify-content: flex-start;
+    gap: 1.5rem;
+    width: 100vw;
+    background: #fff;
+    border-bottom: 2px solid #e3e6eb;
+    border-radius: 0;
+    padding: 0 3vw;
+    min-height: 56px;
+    align-items: center;
+    position: sticky;
+    top: var(--header-height);
+    z-index: 8;
+    margin: 0;
+  }
+  .dashboard-navbar a {
+    text-decoration: none;
+    color: #007bff;
+    font-weight: 600;
+    padding: 0.6rem 1.75rem 0.5rem 1.75rem;
+    border-radius: 8px 8px 0 0;
+    font-size: 1.15rem;
+    transition: background 0.17s, color 0.17s;
+    background: none;
+    border-bottom: 3px solid transparent;
+  }
+  .dashboard-navbar a.active,
+  .dashboard-navbar a:focus {
+    background: #f0f6ff;
+    color: #0056b3;
+    border-bottom: 3px solid #007bff;
+  }
+  body.dark-mode .dashboard-header-info {
+    background: #232a35;
+    color: #e0e6f3;
+    box-shadow: 0 2px 10px rgba(20,28,45,0.15);
+  }
+  body.dark-mode .dashboard-header-title {
+    color: #7ab8ff;
+  }
+  body.dark-mode .dashboard-header-location {
+    color: #e0e6f3;
+  }
+  body.dark-mode .dashboard-navbar {
+    background: #232a35 !important;
+    border-bottom-color: #181e26;
+  }
+  body.dark-mode .dashboard-navbar a {
+    color: #7ab8ff !important;
+  }
+  body.dark-mode .dashboard-navbar a.active,
+  body.dark-mode .dashboard-navbar a:focus {
+    background: #181e26 !important;
+    color: #fff !important;
+    border-bottom: 3px solid #7ab8ff !important;
+  }
+  .dashboard-section { display: none; }
+  .dashboard-section.active { display: block; }
+  .weather-cover {
+    min-height: 100vh;
+    width: 100vw;
+    box-sizing: border-box;
+    padding: 0 3vw 3vw 3vw;
+  }
+  .content-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2.5rem;
+    align-items: flex-start;
+  }
+  .content-row-single { display: block; }
+  .current-weather-card {
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    padding: 2rem 2rem 1.5rem 2rem;
+    display: flex;
+    gap: 2rem;
+    align-items: center;
+    transition: background 0.25s, color 0.25s;
+  }
+  .current-weather-card img { width: 90px; height: 90px; }
+  .current-details { font-size: 1.13rem; color: #222; transition: color 0.25s; }
+  .current-details p { margin: 0.25rem 0 0.25rem 0; }
+  .current-details strong { color: #007bff; transition: color 0.25s; }
+  .forecast-board {
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.09);
+    padding: 2rem 2rem 1.5rem 2rem;
+    transition: background 0.25s, color 0.25s;
+  }
+  .forecast-days-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.5rem; width: 100%; }
+  .forecast-day {
+    background: #f8fbff;
+    border-radius: 12px;
+    box-shadow: 0 1px 4px 0 rgba(0,0,0,0.04);
+    padding: 1.25rem 1rem 1rem 1rem;
+    display: flex;
+    flex-direction: column;
+    transition: background 0.25s, color 0.25s;
+  }
+  .forecast-header { font-weight: 700; font-size: 1.08rem; color: #007bff; margin-bottom: 0.6rem; transition: color 0.25s; }
+  .day-summary { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.7rem; }
+  .day-summary img { width: 40px; height: 40px; }
+  .hourly-forecast { overflow-x: auto; white-space: nowrap; padding-bottom: 0.5rem; margin-top: 0.35rem; }
+  .hour-block {
+    display: inline-block;
+    width: 65px;
+    margin-right: 0.4rem;
+    background: #eaf4ff;
+    border-radius: 5px;
+    padding: 0.3rem;
+    text-align: center;
+    font-size: 0.87rem;
+    color: #1a3850;
+    transition: background 0.25s, color 0.25s;
+  }
+  .hour-block img { width: 28px; height: 28px; }
+  .alerts-board {
+    background: #fffbea;
+    border: 1px solid #ffeeba;
+    border-radius: 16px;
+    box-shadow: 0 2px 8px rgba(255, 193, 7, 0.07);
+    padding: 2rem 2rem 1.5rem 2rem;
+    color: #856404;
+    transition: background 0.25s, color 0.25s;
+  }
+  .alert-item { margin-bottom: 1.25rem; border-bottom: 1px solid #ffe7a1; padding-bottom: 0.7rem; }
+  .alert-item:last-child { margin-bottom: 0; border-bottom: none; }
+  .alert-type { font-weight: 800; font-size: 1.12rem; }
+  .alert-meta { font-size: 0.95rem; color: #a88a0a; margin-top: 0.32rem; }
+  .favorites-board {
+    background: #f7faff;
+    border-radius: 18px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    padding: 2rem 2rem 1.5rem 2rem;
+    color: #224;
+    margin-top: 1.7rem;
+    transition: background 0.25s, color 0.25s;
+  }
+  .favorites-list h3 {
+    margin-top: 0;
+    font-size: 1.3rem;
+    color: #007bff;
+  }
+  .favorites-list ul {
+    list-style: none;
+    padding: 0;
+    margin-bottom: 1.1rem;
+  }
+  .favorites-list li {
+    margin-bottom: 0.5rem;
+    padding: 0.3rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+  .favorites-list button[type="submit"] {
+    background: none;
+    border: none;
+    color: #007bff;
+    font-size: 1.07rem;
+    cursor: pointer;
+    padding: 0.1rem 0.7rem;
+    border-radius: 6px;
+    transition: background 0.14s;
+  }
+  .favorites-list button[type="submit"]:hover, .favorites-list button[type="submit"]:focus {
+    background: #e9f3ff;
+  }
+  .favorites-list a {
+    color: #da2c2c;
+    font-size: 1.06rem;
+    text-decoration: none;
+    margin-left: 0.3rem;
+    cursor: pointer;
+  }
+  .favorites-list a:hover { text-decoration: underline; }
+  .favorites-list form[method="post"] {
+    margin-top: 1rem;
+    display: flex;
+    gap: 0.7rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .favorites-list input[type="text"] {
+    padding: 0.35rem 0.7rem;
+    border-radius: 6px;
+    border: 1px solid #b6c7e3;
+    font-size: 1.01rem;
+  }
+  .favorites-list button[type="submit"]:not(.favorite-switch-btn) {
+    background: #007bff;
+    color: #fff;
+    font-weight: 600;
+    border: none;
+    padding: 0.38rem 1.1rem;
+    border-radius: 6px;
+    margin-left: 0.3rem;
+    transition: background 0.2s;
+  }
+  .favorites-list button[type="submit"]:not(.favorite-switch-btn):hover {
+    background: #005fa3;
+  }
+  body.dark-mode .current-weather-card,
+  body.dark-mode .forecast-board,
+  body.dark-mode .alerts-board,
+  body.dark-mode .forecast-day,
+  body.dark-mode .hour-block,
+  body.dark-mode .favorites-board,
+  body.dark-mode .favorites-list input[type="text"] {
+    background: #232a35 !important;
+    color: #e0e6f3 !important;
+  }
+  body.dark-mode .forecast-header,
+  body.dark-mode .current-details strong,
+  body.dark-mode .alert-type {
+    color: #7ab8ff !important;
+  }
+  body.dark-mode .current-details,
+  body.dark-mode .current-details p {
+    color: #e0e6f3 !important;
+  }
+  body.dark-mode .current-details strong {
+    color: #7ab8ff !important;
+  }
+  body.dark-mode .hour-block {
+    background: #181e26 !important;
+    color: #e0e6f3 !important;
+  }
+  body.dark-mode .alert-meta {
+    color: #e0e6f3 !important;
+  }
+  body.dark-mode .favorites-list h3 { color: #7ab8ff !important; }
+  @media (max-width: 900px) {
+    .content-row { grid-template-columns: 1fr; }
+    .dashboard-header-location { gap: 0.7rem; }
+  }
+  @media (max-width: 700px) {
+    .dashboard-header-title { font-size: 1.15rem; }
+    .dashboard-header-info, .dashboard-navbar, .weather-cover { padding-left: 2vw; padding-right: 2vw; }
+    .dashboard-header-info { padding: 0.7rem 2vw 0.6rem 2vw; }
+    .dashboard-header-location { font-size: 0.97rem; }
+    .forecast-days-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 500px) {
+    .current-weather-card, .forecast-board, .alerts-board, .favorites-board { padding: 1rem 0.35rem 1rem 0.35rem; }
+    .dashboard-navbar, .dashboard-header-info, .weather-cover { padding-left: 1vw; padding-right: 1vw; }
+  }
+</style>
 
-    <header>
-        <h1>Weather Dashboard - {{ location_data.name|default:location }}</h1>
-        <div class="location-info">
-            <p><strong>Region:</strong> {{ location_data.region }}</p>
-            <p><strong>Country:</strong> {{ location_data.country }}</p>
-            <p><strong>Coordinates:</strong> {{ location_data.lat }}, {{ location_data.lon }}</p>
-            <p><strong>Local Time:</strong> {{ location_data.localtime }}</p>
-        </div>
-        <script>
-            // Only attempt geolocation if not already set via ?location=
-            function getQueryParam(param) {
-                let urlParams = new URLSearchParams(window.location.search);
-                return urlParams.get(param);
-            }
-    
-            // Run only if user hasn't already specified location
-            if (!getQueryParam("location")) {
-                if (navigator.geolocation) {
-                    navigator.geolocation.getCurrentPosition(
-                        function(position) {
-                            // Success: reload with coords
-                            window.location.replace("?location=" + position.coords.latitude + "," + position.coords.longitude);
-                        },
-                        function(error) {
-                            // Failure or denied: reload with Nairobi
-                            window.location.replace("?location=Nairobi");
-                        }
-                    );
-                } else {
-                    // Geolocation not supported: reload with Nairobi
-                    window.location.replace("?location=Nairobi");
-                }
-            }
-            </script>
-    </header>
+<div class="dashboard-header-info">
+  <div class="dashboard-header-title">
+    {% if location_data and location_data.name %} {{location_data.name }} 
+    {%elif location %} {{ location }} {% else %} N/A {%endif %}
+  </div>
+  {% if location_data %}
+  <div class="dashboard-header-location">
+    <span><strong>Region:</strong> {{ location_data.region }}</span>
+    <span><strong>Country:</strong> {{ location_data.country }}</span>
+    <span>
+      <strong>Coordinates:</strong> {{ location_data.lat }}, {{location_data.lon }}
+    </span>
+    <span><strong>Local Time:</strong> {{ location_data.localtime }}</span>
+  </div>
+  {% endif %}
+</div>
+<nav class="dashboard-navbar" role="tablist" aria-label="Weather Sections">
+  <a href="#" class="active" data-section="current-section" role="tab" aria-selected="true" tabindex="0">Today</a>
+  <a href="#" data-section="forecast-section" role="tab" aria-selected="false" tabindex="0">Forecast</a>
+  <a href="#" data-section="alerts-section" role="tab" aria-selected="false" tabindex="0">Alerts</a>
+  <a href="#" data-section="favorites-section" role="tab" aria-selected="false" tabindex="0">Favourites</a>
+</nav>
 
-    <main>
-        <section aria-labelledby="current-weather-heading">
-            <h2 id="current-weather-heading">Current Weather</h2>
-            {% if current %}
-            <div class="current-weather">
-                {% if current.condition.icon %}
-                    <img src="https:{{ current.condition.icon }}" alt="{{ current.condition.text }}" />
-                {% endif %}
-                <div class="current-details">
-                    <p><strong>Temperature:</strong> {{ current.temp_c }} °C / {{ current.temp_f }} °F</p>
-                    <p><strong>Condition:</strong> {{ current.condition.text }}</p>
-                    <p><strong>Humidity:</strong> {{ current.humidity }}%</p>
-                    <p><strong>Wind:</strong> {{ current.wind_kph }} kph ({{ current.wind_dir }})</p>
-                    <p><strong>Feels Like:</strong> {{ current.feelslike_c }} °C / {{ current.feelslike_f }} °F</p>
-                    <p><strong>UV Index:</strong> {{ current.uv }}</p>
-                </div>
+<div class="weather-cover">
+  <main>
+    <section id="current-section" class="dashboard-section active" aria-labelledby="current-weather-heading" role="tabpanel">
+      <div class="content-row-single">
+        <div class="current-weather-card">
+          {% if current %}
+            {% if current.condition.icon %}
+              <img src="https:{{ current.condition.icon }}" alt="{{ current.condition.text }}" />
+            {% endif %}
+            <div class="current-details">
+              <p><strong>Temperature:</strong> <span data-temp-c>{{ current.temp_c }}</span> °C / <span data-temp-f>{{ current.temp_f }}</span> °F</p>
+              <p><strong>Condition:</strong> <span data-condition>{{ current.condition.text }}</span></p>
+              <p><strong>Humidity:</strong> <span data-humidity>{{ current.humidity }}</span>%</p>
+              <p><strong>Wind:</strong> <span data-wind-kph>{{ current.wind_kph }}</span> kph (<span data-wind-dir>{{ current.wind_dir }}</span>)</p>
+              <p><strong>Feels Like:</strong> <span data-feelslike-c>{{ current.feelslike_c }}</span> °C / <span data-feelslike-f>{{ current.feelslike_f }}</span> °F</p>
+              <p><strong>UV Index:</strong> <span data-uv>{{ current.uv }}</span></p>
             </div>
-            {% else %}
-                <p>No current weather data available.</p>
-            {% endif %}
-        </section>
+          {% else %}
+            <div>No current weather data available.</div>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+    <section id="forecast-section" class="dashboard-section" aria-labelledby="forecast-heading" role="tabpanel">
+      <div class="forecast-board">
+        <h2 id="forecast-heading" style="margin-top: 0">Forecast</h2>
+        {% if forecast.forecastday %}
+        <div class="forecast-days-grid">
+          {% for day in forecast.forecastday %}
+          <article class="forecast-day" aria-label="Forecast for {{ day.date }}">
+            <div class="forecast-header" data-forecast-date>{{ day.date }}</div>
+            <div class="day-summary">
+              {% if day.day.condition.icon %}
+              <img src="https:{{ day.day.condition.icon }}" alt="{{ day.day.condition.text }}" />
+              {% endif %}
+              <div>
+                <p><strong>Max Temp:</strong> <span data-forecast-maxtemp-c>{{ day.day.maxtemp_c }}</span> °C / <span data-forecast-maxtemp-f>{{ day.day.maxtemp_f }}</span> °F</p>
+                <p><strong>Min Temp:</strong> <span data-forecast-mintemp-c>{{ day.day.mintemp_c }}</span> °C / <span data-forecast-mintemp-f>{{ day.day.mintemp_f }}</span> °F</p>
+                <p><strong>Condition:</strong> <span data-forecast-condition>{{ day.day.condition.text }}</span></p>
+                <p><strong>Chance of Rain:</strong> <span data-forecast-chance-of-rain>{{ day.day.daily_chance_of_rain }}</span>%</p>
+                <p><strong>UV Index:</strong> <span data-forecast-uv>{{ day.day.uv }}</span></p>
+              </div>
+            </div>
+            <div class="hourly-forecast" aria-label="Hourly forecast for {{ day.date }}">
+              {% for hour in day.hour %}
+              <div class="hour-block" tabindex="0">
+                <p><strong data-hour-time>{{ hour.time|slice:"11:16" }}</strong></p>
+                {% if hour.condition.icon %}
+                <img src="https:{{ hour.condition.icon }}" alt="{{ hour.condition.text }}" />
+                {% endif %}
+                <p data-hour-temp-c>{{ hour.temp_c }} °C</p>
+                <p data-hour-chance-of-rain>{{ hour.chance_of_rain }}% rain</p>
+              </div>
+              {% endfor %}
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div>No forecast data available.</div>
+        {% endif %}
+      </div>
+    </section>
+    <section id="alerts-section" class="dashboard-section" aria-labelledby="alerts-heading" role="tabpanel">
+      <div class="alerts-board">
+        <h2 id="alerts-heading" style="margin-top: 0">Weather Alerts</h2>
+        {% if alerts and alerts.alerts %}
+          {% for alert in alerts.alerts %}
+          <div class="alert-item">
+            <p class="alert-type" data-alert-headline>{{ alert.headline }}</p>
+            <p data-alert-msg>{{ alert.msg }}</p>
+            <div class="alert-meta">
+              <span><strong>Severity:</strong> <span data-alert-severity>{{ alert.severity }}</span></span><br />
+              <span><strong>Effective:</strong> <span data-alert-effective>{{ alert.effective }}</span></span><br />
+              <span><strong>Expires:</strong> <span data-alert-expires>{{ alert.expires }}</span></span>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div>No active weather alerts.</div>
+        {% endif %}
+      </div>
+    </section>
+    <section id="favorites-section" class="dashboard-section" aria-labelledby="favorites-heading" role="tabpanel">
+      <div class="favorites-board">
+        <div class="favorites-list">
+          <h3 id="favorites-heading">Your Favorite Locations</h3>
+          <ul>
+            {% for userloc in user.locations.all %}
+              <li>
+                <form method="get" action="{% url 'weather_dashboard' %}" style="display:inline;">
+                  <input type="hidden" name="location" value="{{ userloc.location.name }}">
+                  <button type="submit" class="favorite-switch-btn" {% if userloc.is_default %}style="font-weight:bold;"{% endif %}>
+                    {{ userloc.location.name }}
+                  </button>
+                </form>
+                {% if not userloc.is_default %}
+                  <a href="{% url 'set_default_location' userloc.location.id %}">(Set Default)</a>
+                {% endif %}
+                <a href="{% url 'remove_favorite_location' userloc.location.id %}">❌</a>
+              </li>
+            {% empty %}
+              <li>No favorite locations yet.</li>
+            {% endfor %}
+          </ul>
+          <form method="post" action="{% url 'add_favorite_location' %}" id="add-fav-form">
+            {% csrf_token %}
+            <input type="text" name="name" id="fav-city-input" placeholder="City name" required autocomplete="off">
+            <input type="text" name="latitude" id="fav-lat-input" placeholder="Latitude (optional)">
+            <input type="text" name="longitude" id="fav-lon-input" placeholder="Longitude (optional)">
+            <button type="submit">Add Favorite</button>
+          </form>
+          <div id="fav-location-status" style="color:#007bff;font-size:0.98rem;margin-top:0.5rem;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
 
-        <section aria-labelledby="forecast-heading">
-            <h2 id="forecast-heading">Forecast</h2>
-            {% if forecast.forecastday %}
-                {% for day in forecast.forecastday %}
-                    <article class="forecast-day" aria-label="Forecast for {{ day.date }}">
-                        <div class="forecast-header">{{ day.date }}</div>
-                        <div class="day-summary">
-                            {% if day.day.condition.icon %}
-                                <img src="https:{{ day.day.condition.icon }}" alt="{{ day.day.condition.text }}" />
-                            {% endif %}
-                            <div>
-                                <p><strong>Max Temp:</strong> {{ day.day.maxtemp_c }} °C / {{ day.day.maxtemp_f }} °F</p>
-                                <p><strong>Min Temp:</strong> {{ day.day.mintemp_c }} °C / {{ day.day.mintemp_f }} °F</p>
-                                <p><strong>Condition:</strong> {{ day.day.condition.text }}</p>
-                                <p><strong>Chance of Rain:</strong> {{ day.day.daily_chance_of_rain }}%</p>
-                                <p><strong>UV Index:</strong> {{ day.day.uv }}</p>
-                            </div>
-                        </div>
-                        <div class="hourly-forecast" aria-label="Hourly forecast for {{ day.date }}">
-                            {% for hour in day.hour %}
-                                <div class="hour-block" tabindex="0">
-                                    <p><strong>{{ hour.time|slice:"11:16" }}</strong></p>
-                                    {% if hour.condition.icon %}
-                                        <img src="https:{{ hour.condition.icon }}" alt="{{ hour.condition.text }}" />
-                                    {% endif %}
-                                    <p>{{ hour.temp_c }} °C</p>
-                                    <p>{{ hour.chance_of_rain }}% rain</p>
-                                </div>
-                            {% endfor %}
-                        </div>
-                    </article>
-                {% endfor %}
-            {% else %}
-                <p>No forecast data available.</p>
-            {% endif %}
-        </section>
+<script>
+  // Dashboard tab navigation
+  const navLinks = document.querySelectorAll(".dashboard-navbar a");
+  const sections = document.querySelectorAll(".dashboard-section");
+  navLinks.forEach((link) => {
+    link.addEventListener("click", function (e) {
+      e.preventDefault();
+      navLinks.forEach((l) => {
+        l.classList.remove("active");
+        l.setAttribute("aria-selected", "false");
+      });
+      sections.forEach((s) => s.classList.remove("active"));
+      this.classList.add("active");
+      this.setAttribute("aria-selected", "true");
+      document.getElementById(this.dataset.section).classList.add("active");
+    });
+    link.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        this.click();
+      }
+    });
+  });
 
-        <section aria-labelledby="alerts-heading">
-            <h2 id="alerts-heading">Weather Alerts</h2>
-            {% if alerts and alerts.alerts %}
-                <div class="alerts">
-                    {% for alert in alerts.alerts %}
-                        <div class="alert-item">
-                            <p class="alert-type">{{ alert.headline }}</p>
-                            <p>{{ alert.msg }}</p>
-                            <p><strong>Severity:</strong> {{ alert.severity }}</p>
-                            <p><strong>Effective:</strong> {{ alert.effective }}</p>
-                            <p><strong>Expires:</strong> {{ alert.expires }}</p>
-                        </div>
-                    {% endfor %}
-                </div>
-            {% else %}
-                <p>No active weather alerts.</p>
-            {% endif %}
-        </section>
-    </main>
+  // Auto-fetch lat/lon when city is entered in favorites
+  const cityInput = document.getElementById('fav-city-input');
+  const latInput = document.getElementById('fav-lat-input');
+  const lonInput = document.getElementById('fav-lon-input');
+  const statusDiv = document.getElementById('fav-location-status');
+  let lastFetch = "";
 
-{%endblock%}
+  async function fetchLatLon() {
+    const city = cityInput.value.trim();
+    if (!city || city === lastFetch) return;
+    statusDiv.textContent = "Searching for coordinates...";
+    try {
+      const resp = await fetch(`/api/search_city/?q=${encodeURIComponent(city)}`);
+      const data = await resp.json();
+      if (data.lat && data.lon) {
+        latInput.value = data.lat;
+        lonInput.value = data.lon;
+        statusDiv.textContent = `Found: ${data.name}, ${data.country} (${data.lat}, ${data.lon})`;
+        lastFetch = city;
+      } else {
+        statusDiv.textContent = "No location found. Please check the city name.";
+        latInput.value = "";
+        lonInput.value = "";
+      }
+    } catch (e) {
+      statusDiv.textContent = "Error fetching coordinates.";
+    }
+  }
+  cityInput.addEventListener('blur', fetchLatLon);
+  cityInput.addEventListener('change', fetchLatLon);
+</script>
+{% endblock %}

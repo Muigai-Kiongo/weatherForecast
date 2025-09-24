@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Optional, Union
 WEATHER_API_URL = "https://api.weatherapi.com/v1/current.json"
 WEATHER_API_URL_FORECAST = "https://api.weatherapi.com/v1/forecast.json"
 WEATHER_API_URL_ALERTS = "https://api.weatherapi.com/v1/alerts.json"
+WEATHER_API_URL_SEARCH = "https://api.weatherapi.com/v1/search.json"
 
 logger = logging.getLogger(__name__)
 
@@ -30,14 +31,6 @@ def _make_request(url: str, params: Dict[str, Any], session: Optional[requests.S
     return None
 
 def fetch_weather_updates(api_key: str, location: str, aqi: str = 'no', session: Optional[requests.Session] = None) -> Dict:
-    """
-    Fetch current weather data for a given location.
-    :param api_key: API key for the weather service.
-    :param location: Location query (city name, coordinates, etc).
-    :param aqi: 'yes' or 'no' to include air quality data.
-    :param session: Optional requests.Session for advanced use/testing.
-    :return: Weather data as dict, or empty dict on error.
-    """
     params = {
         'key': api_key,
         'q': location,
@@ -47,16 +40,6 @@ def fetch_weather_updates(api_key: str, location: str, aqi: str = 'no', session:
     return data if isinstance(data, dict) else {}
 
 def fetch_weather_forecast(api_key: str, location: str, days: int = 7, aqi: str = 'no', alerts: str = 'no', session: Optional[requests.Session] = None) -> Dict:
-    """
-    Fetch weather forecast data for a given location.
-    :param api_key: API key for the weather service.
-    :param location: Location query.
-    :param days: Number of days for forecast (1-10).
-    :param aqi: 'yes' or 'no' to include air quality data.
-    :param alerts: 'yes' or 'no' to include weather alerts in the forecast.
-    :param session: Optional requests.Session.
-    :return: Forecast data as dict, or empty dict on error.
-    """
     params = {
         'key': api_key,
         'q': location,
@@ -68,20 +51,28 @@ def fetch_weather_forecast(api_key: str, location: str, days: int = 7, aqi: str 
     return data if isinstance(data, dict) else {}
 
 def fetch_weather_alerts(api_key: str, location: str, session: Optional[requests.Session] = None) -> List[Dict]:
-    """
-    Fetch weather alerts for a given location.
-    :param api_key: API key for the weather service.
-    :param location: Location query.
-    :param session: Optional requests.Session.
-    :return: List of weather alerts, or empty list on error.
-    """
     params = {
         'key': api_key,
         'q': location,
     }
-    # WeatherAPI has a separate endpoint for alerts, but forecast endpoint can also include alerts if requested
     data = _make_request(WEATHER_API_URL_ALERTS, params, session)
     if isinstance(data, dict):
-        # WeatherAPI returns alerts under the 'alerts' key
         return data.get('alerts', {}).get('alert', [])
     return []
+
+def fetch_city_search(api_key: str, city: str, session: Optional[requests.Session] = None) -> Optional[Dict]:
+    """
+    Searches for a city using WeatherAPI's search endpoint.
+    Returns a dict with 'lat', 'lon', 'name', 'country' if found, else None.
+    """
+    if not (api_key and city):
+        return None
+    params = {
+        'key': api_key,
+        'q': city,
+    }
+    data = _make_request(WEATHER_API_URL_SEARCH, params, session)
+    if isinstance(data, list) and data:
+        loc = data[0]
+        return {'lat': loc['lat'], 'lon': loc['lon'], 'name': loc['name'], 'country': loc['country']}
+    return None
