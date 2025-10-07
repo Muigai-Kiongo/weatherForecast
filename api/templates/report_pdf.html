@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Weather Report PDF</title>
+    <style>
+      body { font-family: Arial, sans-serif; }
+      table { width: 100%; border-collapse: collapse; margin-top: 20px;}
+      th, td { border: 1px solid #333; padding: 8px; }
+      th { background: #e0e8ff; }
+    </style>
+</head>
+<body>
+    <h2>Weather Report for {{ location }}</h2>
+    <p>Period: {{ start_date }} to {{ end_date }}</p>
+    <table>
+      <tr>
+        <th>Date</th>
+        <th>Max Temp (°C)</th>
+        <th>Min Temp (°C)</th>
+        <th>Avg Temp (°C)</th>
+        <th>Humidity (%)</th>
+        <th>Precip (mm)</th>
+        <th>Condition</th>
+      </tr>
+      {% for row in report_rows %}
+      <tr>
+        <td>{{ row.date }}</td>
+        <td>{{ row.maxtemp_c }}</td>
+        <td>{{ row.mintemp_c }}</td>
+        <td>{{ row.avgtemp_c }}</td>
+        <td>{{ row.avghumidity }}</td>
+        <td>{{ row.precip_mm }}</td>
+        <td>{{ row.condition }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+</body>
+</html>

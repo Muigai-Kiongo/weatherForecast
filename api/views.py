@@ -5,6 +5,9 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET
 import requests
+from django.template.loader import render_to_string
+from django.http import HttpResponse
+import weasyprint
 from .models import Location, UserLocation
 from . import utils
 
@@ -20,7 +23,6 @@ def weather_dashboard(request):
     elif location_name:
         query = location_name
     else:
-        # Use default location: user's default favorite or Nairobi
         default_fav = UserLocation.objects.filter(user=request.user, is_default=True).select_related('location').first()
         query = default_fav.location.name if default_fav else "Nairobi"
 
@@ -28,6 +30,11 @@ def weather_dashboard(request):
     current_data = {}
     forecast_data = {}
     alerts_data = {}
+
+    chart_labels = []
+    chart_maxtemps = []
+    chart_mintemps = []
+    chart_humidity = []
 
     if api_key:
         raw_weather = utils.fetch_weather_updates(api_key, query)
@@ -83,6 +90,12 @@ def weather_dashboard(request):
 
         if raw_forecast and 'forecast' in raw_forecast:
             forecast_data = raw_forecast['forecast']
+            # Prepare chart data for Chart.js
+            for day in forecast_data.get('forecastday', []):
+                chart_labels.append(day['date'])
+                chart_maxtemps.append(day['day']['maxtemp_c'])
+                chart_mintemps.append(day['day']['mintemp_c'])
+                chart_humidity.append(day['day']['avghumidity'])
 
         if raw_alerts:
             alerts_data = raw_alerts
@@ -93,6 +106,11 @@ def weather_dashboard(request):
         'current': current_data,
         'forecast': forecast_data,
         'alerts': alerts_data,
+        # Chart.js data
+        'chart_labels': chart_labels,
+        'chart_maxtemps': chart_maxtemps,
+        'chart_mintemps': chart_mintemps,
+        'chart_humidity': chart_humidity,
     }
     return render(request, 'dashboard.html', context)
 
@@ -129,7 +147,6 @@ def set_default_location(request, loc_id):
     messages.success(request, f"{user_loc.location.name} set as your default location!")
     return redirect('weather_dashboard')
 
-
 @require_GET
 @login_required
 def search_city(request):
@@ -142,3 +159,81 @@ def search_city(request):
         return JsonResponse({'error': 'Missing city or API key.'}, status=400)
     else:
         return JsonResponse({'error': 'City not found.'}, status=404)
+
+@login_required
+@require_GET
+def weather_report(request):
+    """
+    Returns historical weather data for a given location and date range as JSON for report preview.
+    """
+    api_key = getattr(settings, 'WEATHER_API_KEY', None)
+    location = request.GET.get('location')
+    start_date = request.GET.get('start_date')
+    end_date = request.GET.get('end_date')
+
+    # Validate input
+    if not (location and start_date and end_date):
+        return JsonResponse({'error': 'All fields required.'}, status=400)
+    if not api_key:
+        return JsonResponse({'error': 'Weather API key not set.'}, status=403)
+
+    # Fetch historical weather data (utils.fetch_historical_weather returns {"forecastday": [...]})
+    data = utils.fetch_historical_weather(api_key, location, start_date, end_date)
+    forecastdays = data.get("forecastday", [])
+
+    if not forecastdays:
+        return JsonResponse({'error': 'No data found for selected range.'}, status=404)
+
+    preview = [
+        {
+            "date": day["date"],
+            "avgtemp_c": day["day"].get("avgtemp_c"),
+            "avghumidity": day["day"].get("avghumidity"),
+            "condition": day["day"]["condition"].get("text"),
+            "maxtemp_c": day["day"].get("maxtemp_c"),
+            "mintemp_c": day["day"].get("mintemp_c"),
+            "precip_mm": day["day"].get("totalprecip_mm"),
+        }
+        for day in forecastdays
+        if "day" in day and "condition" in day["day"]
+    ]
+    return JsonResponse({"preview": preview})
+
+@login_required
+@require_GET
+def download_report_pdf(request):
+    api_key = getattr(settings, 'WEATHER_API_KEY', None)
+    location = request.GET.get('location')
+    start_date = request.GET.get('start_date')
+    end_date = request.GET.get('end_date')
+
+    # Validate input
+    if not (location and start_date and end_date):
+        return HttpResponse("Missing parameters", status=400)
+
+    data = utils.fetch_historical_weather(api_key, location, start_date, end_date)
+    forecastdays = data.get("forecastday", [])
+    report_rows = [
+        {
+            "date": day["date"],
+            "avgtemp_c": day["day"].get("avgtemp_c"),
+            "avghumidity": day["day"].get("avghumidity"),
+            "condition": day["day"]["condition"].get("text"),
+            "maxtemp_c": day["day"].get("maxtemp_c"),
+            "mintemp_c": day["day"].get("mintemp_c"),
+            "precip_mm": day["day"].get("totalprecip_mm"),
+        }
+        for day in forecastdays
+        if "day" in day and "condition" in day["day"]
+    ]
+
+    html_string = render_to_string('report_pdf.html', {
+        'location': location,
+        'start_date': start_date,
+        'end_date': end_date,
+        'report_rows': report_rows,
+    })
+    pdf_file = weasyprint.HTML(string=html_string).write_pdf()
+    response = HttpResponse(pdf_file, content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="weather_report_{location}_{start_date}_to_{end_date}.pdf"'
+    return response

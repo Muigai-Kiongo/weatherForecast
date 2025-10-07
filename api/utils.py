@@ -6,6 +6,7 @@ WEATHER_API_URL = "https://api.weatherapi.com/v1/current.json"
 WEATHER_API_URL_FORECAST = "https://api.weatherapi.com/v1/forecast.json"
 WEATHER_API_URL_ALERTS = "https://api.weatherapi.com/v1/alerts.json"
 WEATHER_API_URL_SEARCH = "https://api.weatherapi.com/v1/search.json"
+WEATHER_API_URL_HISTORY = "https://api.weatherapi.com/v1/history.json"
 
 logger = logging.getLogger(__name__)
 
@@ -76,3 +77,28 @@ def fetch_city_search(api_key: str, city: str, session: Optional[requests.Sessio
         loc = data[0]
         return {'lat': loc['lat'], 'lon': loc['lon'], 'name': loc['name'], 'country': loc['country']}
     return None
+
+def fetch_historical_weather(api_key: str, location: str, start_date: str, end_date: str, session: Optional[requests.Session] = None) -> Dict:
+    """
+    Fetch historical weather data for a location between start_date and end_date (inclusive).
+    Returns a dict with 'forecastday' key containing a list of daily weather dicts.
+    Dates must be in 'YYYY-MM-DD' format.
+    """
+    results = []
+    from datetime import datetime, timedelta
+    try:
+        s = datetime.strptime(start_date, "%Y-%m-%d")
+        e = datetime.strptime(end_date, "%Y-%m-%d")
+    except Exception as err:
+        logger.error(f"Invalid date format: {err}")
+        return {"forecastday": []}
+    delta = timedelta(days=1)
+    while s <= e:
+        params = {'key': api_key, 'q': location, 'dt': s.strftime("%Y-%m-%d")}
+        data = _make_request(WEATHER_API_URL_HISTORY, params, session)
+        if data and "forecast" in data and "forecastday" in data["forecast"]:
+            results.extend(data["forecast"]["forecastday"])
+        else:
+            logger.warning(f"No data for date {s.strftime('%Y-%m-%d')}")
+        s += delta
+    return {"forecastday": results}

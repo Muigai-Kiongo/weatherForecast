@@ -270,11 +270,34 @@
     color: #e0e6f3 !important;
   }
   body.dark-mode .favorites-list h3 { color: #7ab8ff !important; }
+  .weather-chart-section {
+    width: 100vw;
+    margin: 2.5rem 0 2rem 0;
+    padding: 0;
+    box-sizing: border-box;
+    display: block;
+  }
+  #weatherChart {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 320px !important;
+    min-height: 220px;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.09);
+    margin: auto;
+    padding: 1rem;
+    display: block;
+  }
   @media (max-width: 900px) {
     .content-row { grid-template-columns: 1fr; }
     .dashboard-header-location { gap: 0.7rem; }
   }
   @media (max-width: 700px) {
+    #weatherChart {
+      height: 220px !important;
+    }
+    .weather-chart-section { margin: 1.2rem 0 1rem 0; }
     .dashboard-header-title { font-size: 1.15rem; }
     .dashboard-header-info, .dashboard-navbar, .weather-cover { padding-left: 2vw; padding-right: 2vw; }
     .dashboard-header-info { padding: 0.7rem 2vw 0.6rem 2vw; }
@@ -286,6 +309,7 @@
     .dashboard-navbar, .dashboard-header-info, .weather-cover { padding-left: 1vw; padding-right: 1vw; }
   }
 </style>
+
 
 <div class="dashboard-header-info">
   <div class="dashboard-header-title">
@@ -308,6 +332,7 @@
   <a href="#" data-section="forecast-section" role="tab" aria-selected="false" tabindex="0">Forecast</a>
   <a href="#" data-section="alerts-section" role="tab" aria-selected="false" tabindex="0">Alerts</a>
   <a href="#" data-section="favorites-section" role="tab" aria-selected="false" tabindex="0">Favourites</a>
+  <a href="#" data-section="report-section" role="tab" aria-selected="false" tabindex="0">Report</a>
 </nav>
 
 <div class="weather-cover">
@@ -332,6 +357,10 @@
           {% endif %}
         </div>
       </div>
+      <section class="weather-chart-section">
+        <h2 style="color:#007bff;text-align:center;margin-top:0;">Temperature &amp; Humidity Trends</h2>
+        <canvas id="weatherChart"></canvas>
+      </section>
     </section>
     <section id="forecast-section" class="dashboard-section" aria-labelledby="forecast-heading" role="tabpanel">
       <div class="forecast-board">
@@ -376,8 +405,8 @@
     <section id="alerts-section" class="dashboard-section" aria-labelledby="alerts-heading" role="tabpanel">
       <div class="alerts-board">
         <h2 id="alerts-heading" style="margin-top: 0">Weather Alerts</h2>
-        {% if alerts and alerts.alerts %}
-          {% for alert in alerts.alerts %}
+        {% if alerts %}
+          {% for alert in alerts %}
           <div class="alert-item">
             <p class="alert-type" data-alert-headline>{{ alert.headline }}</p>
             <p data-alert-msg>{{ alert.msg }}</p>
@@ -426,9 +455,24 @@
         </div>
       </div>
     </section>
+    <section id="report-section" class="dashboard-section" aria-labelledby="report-heading" role="tabpanel">
+      <div class="report-board">
+        <h2 id="report-heading">Historical Weather Report</h2>
+        <form id="report-form" method="get" style="margin-bottom:1.5rem;">
+          <input type="text" name="location" placeholder="City or coordinates" required>
+          <input type="date" name="start_date" required>
+          <input type="date" name="end_date" required>
+          <button type="submit">Preview Report</button>
+          <button id="download-pdf" type="button" style="display:none;">Download PDF</button>
+        </form>
+        <div id="report-preview"></div>
+        <div id="report-error" style="color:red;"></div>
+      </div>
+    </section>
   </main>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
   // Dashboard tab navigation
   const navLinks = document.querySelectorAll(".dashboard-navbar a");
@@ -480,7 +524,128 @@
       statusDiv.textContent = "Error fetching coordinates.";
     }
   }
-  cityInput.addEventListener('blur', fetchLatLon);
-  cityInput.addEventListener('change', fetchLatLon);
+  cityInput && cityInput.addEventListener('blur', fetchLatLon);
+  cityInput && cityInput.addEventListener('change', fetchLatLon);
+
+  // Weather Chart Rendering
+  document.addEventListener('DOMContentLoaded', function() {
+    const ctx = document.getElementById('weatherChart').getContext('2d');
+    const weatherChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: {{ chart_labels|safe }},
+        datasets: [
+          {
+            label: 'Max Temperature (°C)',
+            data: {{ chart_maxtemps|safe }},
+            borderColor: 'rgba(54,162,235,1)',
+            backgroundColor: 'rgba(54,162,235,0.15)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 4,
+            pointBackgroundColor: 'rgba(54,162,235,1)'
+          },
+          {
+            label: 'Min Temperature (°C)',
+            data: {{ chart_mintemps|safe }},
+            borderColor: 'rgba(255,99,132,1)',
+            backgroundColor: 'rgba(255,99,132,0.12)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 4,
+            pointBackgroundColor: 'rgba(255,99,132,1)'
+          },
+          {
+            label: 'Avg Humidity (%)',
+            data: {{ chart_humidity|safe }},
+            borderColor: 'rgba(0,200,120,1)',
+            backgroundColor: 'rgba(0,200,120,0.10)',
+            fill: true,
+            tension: 0.2,
+            yAxisID: 'y2',
+            pointRadius: 3,
+            pointBackgroundColor: 'rgba(0,200,120,1)'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: {
+            beginAtZero: false,
+            title: { display: true, text: 'Temperature (°C)' }
+          },
+          y2: {
+            beginAtZero: true,
+            position: 'right',
+            grid: { drawOnChartArea: false },
+            title: { display: true, text: 'Humidity (%)' },
+            ticks: { color: 'rgba(0,200,120,1)' }
+          }
+        },
+        plugins: {
+          legend: { display: true, position: 'top' }
+        }
+      }
+    });
+    // Dynamically resize chart to full width
+    function resizeChart() {
+      const chartCanvas = document.getElementById('weatherChart');
+      chartCanvas.width = window.innerWidth;
+    }
+    window.addEventListener('resize', resizeChart);
+    resizeChart();
+  });
+
+  // Historical Report AJAX Preview
+  document.getElementById('report-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const form = e.target;
+    const params = new URLSearchParams(new FormData(form)).toString();
+    const previewDiv = document.getElementById('report-preview');
+    const errorDiv = document.getElementById('report-error');
+    const downloadBtn = document.getElementById('download-pdf');
+    previewDiv.innerHTML = "Loading report...";
+    errorDiv.textContent = "";
+    downloadBtn.style.display = "none";
+    try {
+      const resp = await fetch(`/api/weather_report/?${params}`);
+      const data = await resp.json();
+      if (data.preview) {
+        let html = `<table style="width:100%;border-collapse:collapse;"><tr><th>Date</th><th>Max Temp (°C)</th><th>Min Temp (°C)</th><th>Avg Temp (°C)</th><th>Humidity (%)</th><th>Precip (mm)</th><th>Condition</th></tr>`;
+        data.preview.forEach(row => {
+          html += `<tr>
+            <td>${row.date}</td>
+            <td>${row.maxtemp_c}</td>
+            <td>${row.mintemp_c}</td>
+            <td>${row.avgtemp_c ?? ''}</td>
+            <td>${row.avghumidity}</td>
+            <td>${row.precip_mm}</td>
+            <td>${row.condition}</td>
+          </tr>`;
+        });
+        html += `</table>`;
+        previewDiv.innerHTML = html;
+        downloadBtn.style.display = "inline-block";
+      } else {
+        previewDiv.innerHTML = "";
+        errorDiv.textContent = data.error || "No data.";
+        downloadBtn.style.display = "none";
+      }
+    } catch (err) {
+      previewDiv.innerHTML = "";
+      errorDiv.textContent = "Failed to fetch report.";
+      downloadBtn.style.display = "none";
+    }
+  });
+
+  document.getElementById('download-pdf').addEventListener('click', function () {
+    const form = document.getElementById('report-form');
+    const params = new URLSearchParams(new FormData(form)).toString();
+    window.open(`/api/download_report_pdf/?${params}`, '_blank');
+  });
+
+  // [existing Chart.js and favorite city AJAX unchanged]
 </script>
 {% endblock %}
