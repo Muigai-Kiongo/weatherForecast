@@ -1,651 +1,481 @@
 {% extends 'base.html' %}
+
 {% block content %}
-<style>
-  main {
-    width: 100vw;
-    padding: 0;
-  }
-  .dashboard-header-info {
-    margin-top: 0;
-    width: 100vw;
-    background: #f0f6ff;
-    color: #1a3850;
-    border-radius: 0;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
-    padding: 1.2rem 3vw 0.8rem 3vw;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    position: relative;
-  }
-  .dashboard-header-title {
-    font-size: 1.6rem;
-    font-weight: 700;
-    letter-spacing: 1px;
-    color: #007bff;
-    margin: 0 0 0.2rem 0;
-  }
-  .dashboard-header-location {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.5rem;
-    font-size: 1.07rem;
-    color: #1a3850;
-    margin-bottom: 0.1rem;
-    margin-top: 0.1rem;
-  }
-  .dashboard-navbar {
-    display: flex;
-    justify-content: flex-start;
-    gap: 1.5rem;
-    width: 100vw;
-    background: #fff;
-    border-bottom: 2px solid #e3e6eb;
-    border-radius: 0;
-    padding: 0 3vw;
-    min-height: 56px;
-    align-items: center;
-    position: sticky;
-    top: var(--header-height);
-    z-index: 8;
-    margin: 0;
-  }
-  .dashboard-navbar a {
-    text-decoration: none;
-    color: #007bff;
-    font-weight: 600;
-    padding: 0.6rem 1.75rem 0.5rem 1.75rem;
-    border-radius: 8px 8px 0 0;
-    font-size: 1.15rem;
-    transition: background 0.17s, color 0.17s;
-    background: none;
-    border-bottom: 3px solid transparent;
-  }
-  .dashboard-navbar a.active,
-  .dashboard-navbar a:focus {
-    background: #f0f6ff;
-    color: #0056b3;
-    border-bottom: 3px solid #007bff;
-  }
-  body.dark-mode .dashboard-header-info {
-    background: #232a35;
-    color: #e0e6f3;
-    box-shadow: 0 2px 10px rgba(20,28,45,0.15);
-  }
-  body.dark-mode .dashboard-header-title {
-    color: #7ab8ff;
-  }
-  body.dark-mode .dashboard-header-location {
-    color: #e0e6f3;
-  }
-  body.dark-mode .dashboard-navbar {
-    background: #232a35 !important;
-    border-bottom-color: #181e26;
-  }
-  body.dark-mode .dashboard-navbar a {
-    color: #7ab8ff !important;
-  }
-  body.dark-mode .dashboard-navbar a.active,
-  body.dark-mode .dashboard-navbar a:focus {
-    background: #181e26 !important;
-    color: #fff !important;
-    border-bottom: 3px solid #7ab8ff !important;
-  }
-  .dashboard-section { display: none; }
-  .dashboard-section.active { display: block; }
-  .weather-cover {
-    min-height: 100vh;
-    width: 100vw;
-    box-sizing: border-box;
-    padding: 0 3vw 3vw 3vw;
-  }
-  .content-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2.5rem;
-    align-items: flex-start;
-  }
-  .content-row-single { display: block; }
-  .current-weather-card {
-    background: #fff;
-    border-radius: 18px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    padding: 2rem 2rem 1.5rem 2rem;
-    display: flex;
-    gap: 2rem;
-    align-items: center;
-    transition: background 0.25s, color 0.25s;
-  }
-  .current-weather-card img { width: 90px; height: 90px; }
-  .current-details { font-size: 1.13rem; color: #222; transition: color 0.25s; }
-  .current-details p { margin: 0.25rem 0 0.25rem 0; }
-  .current-details strong { color: #007bff; transition: color 0.25s; }
-  .forecast-board {
-    background: #fff;
-    border-radius: 18px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.09);
-    padding: 2rem 2rem 1.5rem 2rem;
-    transition: background 0.25s, color 0.25s;
-  }
-  .forecast-days-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.5rem; width: 100%; }
-  .forecast-day {
-    background: #f8fbff;
-    border-radius: 12px;
-    box-shadow: 0 1px 4px 0 rgba(0,0,0,0.04);
-    padding: 1.25rem 1rem 1rem 1rem;
-    display: flex;
-    flex-direction: column;
-    transition: background 0.25s, color 0.25s;
-  }
-  .forecast-header { font-weight: 700; font-size: 1.08rem; color: #007bff; margin-bottom: 0.6rem; transition: color 0.25s; }
-  .day-summary { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.7rem; }
-  .day-summary img { width: 40px; height: 40px; }
-  .hourly-forecast { overflow-x: auto; white-space: nowrap; padding-bottom: 0.5rem; margin-top: 0.35rem; }
-  .hour-block {
-    display: inline-block;
-    width: 65px;
-    margin-right: 0.4rem;
-    background: #eaf4ff;
-    border-radius: 5px;
-    padding: 0.3rem;
-    text-align: center;
-    font-size: 0.87rem;
-    color: #1a3850;
-    transition: background 0.25s, color 0.25s;
-  }
-  .hour-block img { width: 28px; height: 28px; }
-  .alerts-board {
-    background: #fffbea;
-    border: 1px solid #ffeeba;
-    border-radius: 16px;
-    box-shadow: 0 2px 8px rgba(255, 193, 7, 0.07);
-    padding: 2rem 2rem 1.5rem 2rem;
-    color: #856404;
-    transition: background 0.25s, color 0.25s;
-  }
-  .alert-item { margin-bottom: 1.25rem; border-bottom: 1px solid #ffe7a1; padding-bottom: 0.7rem; }
-  .alert-item:last-child { margin-bottom: 0; border-bottom: none; }
-  .alert-type { font-weight: 800; font-size: 1.12rem; }
-  .alert-meta { font-size: 0.95rem; color: #a88a0a; margin-top: 0.32rem; }
-  .favorites-board {
-    background: #f7faff;
-    border-radius: 18px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-    padding: 2rem 2rem 1.5rem 2rem;
-    color: #224;
-    margin-top: 1.7rem;
-    transition: background 0.25s, color 0.25s;
-  }
-  .favorites-list h3 {
-    margin-top: 0;
-    font-size: 1.3rem;
-    color: #007bff;
-  }
-  .favorites-list ul {
-    list-style: none;
-    padding: 0;
-    margin-bottom: 1.1rem;
-  }
-  .favorites-list li {
-    margin-bottom: 0.5rem;
-    padding: 0.3rem 0;
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-  }
-  .favorites-list button[type="submit"] {
-    background: none;
-    border: none;
-    color: #007bff;
-    font-size: 1.07rem;
-    cursor: pointer;
-    padding: 0.1rem 0.7rem;
-    border-radius: 6px;
-    transition: background 0.14s;
-  }
-  .favorites-list button[type="submit"]:hover, .favorites-list button[type="submit"]:focus {
-    background: #e9f3ff;
-  }
-  .favorites-list a {
-    color: #da2c2c;
-    font-size: 1.06rem;
-    text-decoration: none;
-    margin-left: 0.3rem;
-    cursor: pointer;
-  }
-  .favorites-list a:hover { text-decoration: underline; }
-  .favorites-list form[method="post"] {
-    margin-top: 1rem;
-    display: flex;
-    gap: 0.7rem;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-  .favorites-list input[type="text"] {
-    padding: 0.35rem 0.7rem;
-    border-radius: 6px;
-    border: 1px solid #b6c7e3;
-    font-size: 1.01rem;
-  }
-  .favorites-list button[type="submit"]:not(.favorite-switch-btn) {
-    background: #007bff;
-    color: #fff;
-    font-weight: 600;
-    border: none;
-    padding: 0.38rem 1.1rem;
-    border-radius: 6px;
-    margin-left: 0.3rem;
-    transition: background 0.2s;
-  }
-  .favorites-list button[type="submit"]:not(.favorite-switch-btn):hover {
-    background: #005fa3;
-  }
-  body.dark-mode .current-weather-card,
-  body.dark-mode .forecast-board,
-  body.dark-mode .alerts-board,
-  body.dark-mode .forecast-day,
-  body.dark-mode .hour-block,
-  body.dark-mode .favorites-board,
-  body.dark-mode .favorites-list input[type="text"] {
-    background: #232a35 !important;
-    color: #e0e6f3 !important;
-  }
-  body.dark-mode .forecast-header,
-  body.dark-mode .current-details strong,
-  body.dark-mode .alert-type {
-    color: #7ab8ff !important;
-  }
-  body.dark-mode .current-details,
-  body.dark-mode .current-details p {
-    color: #e0e6f3 !important;
-  }
-  body.dark-mode .current-details strong {
-    color: #7ab8ff !important;
-  }
-  body.dark-mode .hour-block {
-    background: #181e26 !important;
-    color: #e0e6f3 !important;
-  }
-  body.dark-mode .alert-meta {
-    color: #e0e6f3 !important;
-  }
-  body.dark-mode .favorites-list h3 { color: #7ab8ff !important; }
-  .weather-chart-section {
-    width: 100vw;
-    margin: 2.5rem 0 2rem 0;
-    padding: 0;
-    box-sizing: border-box;
-    display: block;
-  }
-  #weatherChart {
-    width: 100vw !important;
-    max-width: 100vw !important;
-    height: 320px !important;
-    min-height: 220px;
-    background: #fff;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.09);
-    margin: auto;
-    padding: 1rem;
-    display: block;
-  }
-  @media (max-width: 900px) {
-    .content-row { grid-template-columns: 1fr; }
-    .dashboard-header-location { gap: 0.7rem; }
-  }
-  @media (max-width: 700px) {
-    #weatherChart {
-      height: 220px !important;
-    }
-    .weather-chart-section { margin: 1.2rem 0 1rem 0; }
-    .dashboard-header-title { font-size: 1.15rem; }
-    .dashboard-header-info, .dashboard-navbar, .weather-cover { padding-left: 2vw; padding-right: 2vw; }
-    .dashboard-header-info { padding: 0.7rem 2vw 0.6rem 2vw; }
-    .dashboard-header-location { font-size: 0.97rem; }
-    .forecast-days-grid { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 500px) {
-    .current-weather-card, .forecast-board, .alerts-board, .favorites-board { padding: 1rem 0.35rem 1rem 0.35rem; }
-    .dashboard-navbar, .dashboard-header-info, .weather-cover { padding-left: 1vw; padding-right: 1vw; }
-  }
-</style>
+<div class="w-full min-h-screen bg-slate-50 dark:bg-gray-900 dark:text-gray-100">
 
-
-<div class="dashboard-header-info">
-  <div class="dashboard-header-title">
-    {% if location_data and location_data.name %} {{location_data.name }} 
-    {%elif location %} {{ location }} {% else %} N/A {%endif %}
+  <!-- Header Info -->
+  <div class="bg-gradient-to-r from-blue-100 to-blue-200 dark:from-gray-800 dark:to-gray-700 text-slate-800 dark:text-gray-100 px-6 py-6 shadow-md">
+    <h1 class="text-3xl font-extrabold text-blue-700 dark:text-blue-400">
+      {% if location_data and location_data.name %} {{location_data.name}}
+      {% elif location %} {{ location }} {% else %} N/A {% endif %}
+    </h1>
+    {% if location_data %}
+    <div class="flex flex-wrap gap-6 mt-3 text-sm">
+      <span><strong>🌍 Region:</strong> {{ location_data.region }}</span>
+      <span><strong>🏳️ Country:</strong> {{ location_data.country }}</span>
+      <span><strong>📍 Coordinates:</strong> {{ location_data.lat }}, {{location_data.lon }}</span>
+      <span><strong>🕒 Local Time:</strong> {{ location_data.localtime }}</span>
+    </div>
+    {% endif %}
   </div>
-  {% if location_data %}
-  <div class="dashboard-header-location">
-    <span><strong>Region:</strong> {{ location_data.region }}</span>
-    <span><strong>Country:</strong> {{ location_data.country }}</span>
-    <span>
-      <strong>Coordinates:</strong> {{ location_data.lat }}, {{location_data.lon }}
-    </span>
-    <span><strong>Local Time:</strong> {{ location_data.localtime }}</span>
-  </div>
-  {% endif %}
-</div>
-<nav class="dashboard-navbar" role="tablist" aria-label="Weather Sections">
-  <a href="#" class="active" data-section="current-section" role="tab" aria-selected="true" tabindex="0">Today</a>
-  <a href="#" data-section="forecast-section" role="tab" aria-selected="false" tabindex="0">Forecast</a>
-  <a href="#" data-section="alerts-section" role="tab" aria-selected="false" tabindex="0">Alerts</a>
-  <a href="#" data-section="favorites-section" role="tab" aria-selected="false" tabindex="0">Favourites</a>
-  <a href="#" data-section="report-section" role="tab" aria-selected="false" tabindex="0">Report</a>
-</nav>
 
-<div class="weather-cover">
-  <main>
-    <section id="current-section" class="dashboard-section active" aria-labelledby="current-weather-heading" role="tabpanel">
-      <div class="content-row-single">
-        <div class="current-weather-card">
-          {% if current %}
-            {% if current.condition.icon %}
-              <img src="https:{{ current.condition.icon }}" alt="{{ current.condition.text }}" />
-            {% endif %}
-            <div class="current-details">
-              <p><strong>Temperature:</strong> <span data-temp-c>{{ current.temp_c }}</span> °C / <span data-temp-f>{{ current.temp_f }}</span> °F</p>
-              <p><strong>Condition:</strong> <span data-condition>{{ current.condition.text }}</span></p>
-              <p><strong>Humidity:</strong> <span data-humidity>{{ current.humidity }}</span>%</p>
-              <p><strong>Wind:</strong> <span data-wind-kph>{{ current.wind_kph }}</span> kph (<span data-wind-dir>{{ current.wind_dir }}</span>)</p>
-              <p><strong>Feels Like:</strong> <span data-feelslike-c>{{ current.feelslike_c }}</span> °C / <span data-feelslike-f>{{ current.feelslike_f }}</span> °F</p>
-              <p><strong>UV Index:</strong> <span data-uv>{{ current.uv }}</span></p>
-            </div>
-          {% else %}
-            <div>No current weather data available.</div>
+  <!-- Navigation -->
+  <nav class="flex gap-6 bg-white dark:bg-gray-800 border-b dark:border-gray-700 px-6 py-3 sticky top-0 z-10 shadow-sm">
+    <a href="#" class="nav-link text-blue-600 font-semibold border-b-2 border-blue-600" data-section="current-section">Today</a>
+    <a href="#" class="nav-link text-slate-600 dark:text-gray-300 hover:text-blue-600" data-section="forecast-section">Forecast</a>
+    <a href="#" class="nav-link text-slate-600 dark:text-gray-300 hover:text-blue-600" data-section="alerts-section">Alerts</a>
+    <a href="#" class="nav-link text-slate-600 dark:text-gray-300 hover:text-blue-600" data-section="favorites-section">Favourites</a>
+    <a href="#" class="nav-link text-slate-600 dark:text-gray-300 hover:text-blue-600" data-section="report-section">Report</a>
+  </nav>
+
+  <main class="px-6 py-8 space-y-10">
+
+    <!-- Current Weather -->
+    <section id="current-section" class="dashboard-section active">
+      <div class="bg-white dark:bg-gray-800 shadow-lg rounded-2xl p-6 flex flex-col sm:flex-row items-center gap-6">
+        {% if current %}
+          {% if current.condition.icon %}
+            <img src="https:{{ current.condition.icon }}" alt="{{ current.condition.text }}" class="w-28 h-28" />
           {% endif %}
-        </div>
-      </div>
-      <section class="weather-chart-section">
-        <h2 style="color:#007bff;text-align:center;margin-top:0;">Temperature &amp; Humidity Trends</h2>
-        <canvas id="weatherChart"></canvas>
-      </section>
-    </section>
-    <section id="forecast-section" class="dashboard-section" aria-labelledby="forecast-heading" role="tabpanel">
-      <div class="forecast-board">
-        <h2 id="forecast-heading" style="margin-top: 0">Forecast</h2>
-        {% if forecast.forecastday %}
-        <div class="forecast-days-grid">
-          {% for day in forecast.forecastday %}
-          <article class="forecast-day" aria-label="Forecast for {{ day.date }}">
-            <div class="forecast-header" data-forecast-date>{{ day.date }}</div>
-            <div class="day-summary">
-              {% if day.day.condition.icon %}
-              <img src="https:{{ day.day.condition.icon }}" alt="{{ day.day.condition.text }}" />
-              {% endif %}
-              <div>
-                <p><strong>Max Temp:</strong> <span data-forecast-maxtemp-c>{{ day.day.maxtemp_c }}</span> °C / <span data-forecast-maxtemp-f>{{ day.day.maxtemp_f }}</span> °F</p>
-                <p><strong>Min Temp:</strong> <span data-forecast-mintemp-c>{{ day.day.mintemp_c }}</span> °C / <span data-forecast-mintemp-f>{{ day.day.mintemp_f }}</span> °F</p>
-                <p><strong>Condition:</strong> <span data-forecast-condition>{{ day.day.condition.text }}</span></p>
-                <p><strong>Chance of Rain:</strong> <span data-forecast-chance-of-rain>{{ day.day.daily_chance_of_rain }}</span>%</p>
-                <p><strong>UV Index:</strong> <span data-forecast-uv>{{ day.day.uv }}</span></p>
-              </div>
-            </div>
-            <div class="hourly-forecast" aria-label="Hourly forecast for {{ day.date }}">
-              {% for hour in day.hour %}
-              <div class="hour-block" tabindex="0">
-                <p><strong data-hour-time>{{ hour.time|slice:"11:16" }}</strong></p>
-                {% if hour.condition.icon %}
-                <img src="https:{{ hour.condition.icon }}" alt="{{ hour.condition.text }}" />
-                {% endif %}
-                <p data-hour-temp-c>{{ hour.temp_c }} °C</p>
-                <p data-hour-chance-of-rain>{{ hour.chance_of_rain }}% rain</p>
-              </div>
-              {% endfor %}
-            </div>
-          </article>
-          {% endfor %}
-        </div>
+          <div class="space-y-2 text-slate-700 dark:text-gray-200">
+            <p><strong>🌡 Temperature:</strong> {{ current.temp_c }} °C / {{ current.temp_f }} °F</p>
+            <p><strong>☁️ Condition:</strong> {{ current.condition.text }}</p>
+            <p><strong>💧 Humidity:</strong> {{ current.humidity }}%</p>
+            <p><strong>🌬 Wind:</strong> {{ current.wind_kph }} kph ({{ current.wind_dir }})</p>
+            <p><strong>🔥 Feels Like:</strong> {{ current.feelslike_c }} °C / {{ current.feelslike_f }} °F</p>
+            <p><strong>☀️ UV Index:</strong> {{ current.uv }}</p>
+          </div>
         {% else %}
-        <div>No forecast data available.</div>
+          <p class="text-gray-600 dark:text-gray-400">No current weather data available.</p>
         {% endif %}
       </div>
+
+      <!-- Chart -->
+      <div class="mt-8 bg-white dark:bg-gray-800 shadow-lg rounded-2xl p-6">
+        <h2 class="text-center text-xl font-bold text-blue-600 dark:text-blue-400 mb-4">📊 Temperature &amp; Humidity Trends</h2>
+        <canvas id="weatherChart" class="w-full h-72"></canvas>
+      </div>
     </section>
-    <section id="alerts-section" class="dashboard-section" aria-labelledby="alerts-heading" role="tabpanel">
-      <div class="alerts-board">
-        <h2 id="alerts-heading" style="margin-top: 0">Weather Alerts</h2>
-        {% if alerts %}
-          {% for alert in alerts %}
-          <div class="alert-item">
-            <p class="alert-type" data-alert-headline>{{ alert.headline }}</p>
-            <p data-alert-msg>{{ alert.msg }}</p>
-            <div class="alert-meta">
-              <span><strong>Severity:</strong> <span data-alert-severity>{{ alert.severity }}</span></span><br />
-              <span><strong>Effective:</strong> <span data-alert-effective>{{ alert.effective }}</span></span><br />
-              <span><strong>Expires:</strong> <span data-alert-expires>{{ alert.expires }}</span></span>
+
+    <!-- Forecast -->
+    <section id="forecast-section" class="dashboard-section hidden">
+      <div class="bg-white dark:bg-gray-800 shadow-lg rounded-2xl p-6">
+        <h2 class="text-xl font-bold text-slate-700 dark:text-gray-200">📅 Forecast</h2>
+        {% if forecast.forecastday %}
+        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
+          {% for day in forecast.forecastday %}
+          <div class="bg-blue-50 dark:bg-gray-700 p-5 rounded-xl shadow hover:shadow-md transition">
+            <h3 class="text-blue-700 dark:text-blue-300 font-semibold">{{ day.date }}</h3>
+            <div class="flex gap-4 mt-3 items-center">
+              {% if day.day.condition.icon %}
+              <img src="https:{{ day.day.condition.icon }}" alt="{{ day.day.condition.text }}" class="w-14 h-14" />
+              {% endif %}
+              <div class="text-sm space-y-1 flex-1">
+                <p><strong>Max:</strong> {{ day.day.maxtemp_c }} °C</p>
+                <p><strong>Min:</strong> {{ day.day.mintemp_c }} °C</p>
+                <p><strong>Humidity:</strong> {{ day.day.avghumidity }}%</p>
+                <p><strong>Rain:</strong> {{ day.day.daily_chance_of_rain }}%</p>
+              </div>
+            </div>
+
+            <!-- Sparkline chart -->
+            <canvas id="sparkline-{{ forloop.counter }}" class="w-full h-16 mt-3"></canvas>
+
+            <!-- Toggle button -->
+            <button 
+              class="toggle-hourly mt-3 text-blue-600 dark:text-blue-400 hover:underline text-sm"
+              data-target="hourly-{{ forloop.counter }}">
+              Show 24-hour Forecast ⏷
+            </button>
+
+            <!-- Hourly forecast hidden by default -->
+            <div id="hourly-{{ forloop.counter }}" class="hidden mt-3 overflow-x-auto">
+              <table class="min-w-full text-xs text-left border border-slate-200 dark:border-gray-600">
+                <thead class="bg-slate-100 dark:bg-gray-600 text-slate-700 dark:text-gray-200">
+                  <tr>
+                    <th class="p-2">Time</th>
+                    <th class="p-2">Temp (°C)</th>
+                    <th class="p-2">Humidity (%)</th>
+                    <th class="p-2">Condition</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for hour in day.hour %}
+                  <tr class="border-t border-slate-200 dark:border-gray-600">
+                    <td class="p-2">{{ hour.time|slice:"11:" }}</td>
+                    <td class="p-2">{{ hour.temp_c }}</td>
+                    <td class="p-2">{{ hour.humidity }}</td>
+                    <td class="p-2 flex items-center gap-1">
+                      {% if hour.condition.icon %}
+                      <img src="https:{{ hour.condition.icon }}" alt="{{ hour.condition.text }}" class="w-5 h-5" />
+                      {% endif %}
+                      {{ hour.condition.text }}
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
             </div>
           </div>
           {% endfor %}
+        </div>
         {% else %}
-          <div>No active weather alerts.</div>
+        <p class="text-gray-600 dark:text-gray-400">No forecast data available.</p>
         {% endif %}
       </div>
     </section>
-    <section id="favorites-section" class="dashboard-section" aria-labelledby="favorites-heading" role="tabpanel">
-      <div class="favorites-board">
-        <div class="favorites-list">
-          <h3 id="favorites-heading">Your Favorite Locations</h3>
-          <ul>
-            {% for userloc in user.locations.all %}
-              <li>
-                <form method="get" action="{% url 'weather_dashboard' %}" style="display:inline;">
-                  <input type="hidden" name="location" value="{{ userloc.location.name }}">
-                  <button type="submit" class="favorite-switch-btn" {% if userloc.is_default %}style="font-weight:bold;"{% endif %}>
-                    {{ userloc.location.name }}
-                  </button>
-                </form>
-                {% if not userloc.is_default %}
-                  <a href="{% url 'set_default_location' userloc.location.id %}">(Set Default)</a>
+ <!-- Alerts -->
+ <section id="alerts-section" class="dashboard-section hidden">
+  <div class="space-y-6">
+    <h2 class="text-xl font-bold text-yellow-700 dark:text-yellow-400">⚠️ Weather Alerts</h2>
+
+    {% if alerts %}
+      <div class="space-y-6 mt-4">
+        {% for severity, alert_list in alerts.items %}
+          {% if alert_list %}
+            <div class="space-y-3">
+              <!-- Alert header -->
+              <h3 class="font-semibold text-lg capitalize">
+                {% if severity == 'critical' %}🔥 Critical Alerts
+                {% elif severity == 'warning' %}⚠️ Warnings
+                {% else %}ℹ️ Info
                 {% endif %}
-                <a href="{% url 'remove_favorite_location' userloc.location.id %}">❌</a>
-              </li>
-            {% empty %}
-              <li>No favorite locations yet.</li>
-            {% endfor %}
-          </ul>
-          <form method="post" action="{% url 'add_favorite_location' %}" id="add-fav-form">
-            {% csrf_token %}
-            <input type="text" name="name" id="fav-city-input" placeholder="City name" required autocomplete="off">
-            <input type="text" name="latitude" id="fav-lat-input" placeholder="Latitude (optional)">
-            <input type="text" name="longitude" id="fav-lon-input" placeholder="Longitude (optional)">
-            <button type="submit">Add Favorite</button>
-          </form>
-          <div id="fav-location-status" style="color:#007bff;font-size:0.98rem;margin-top:0.5rem;"></div>
-        </div>
+              </h3>
+
+              {% for alert in alert_list %}
+                {% if severity == 'critical' %}
+                  {% with bg_color="bg-red-50 dark:bg-red-900" border_color="border-red-300 dark:border-red-600" text_color="text-red-700 dark:text-red-400" %}
+                    <div class="{{ bg_color }} {{ border_color }} border rounded-xl p-4 shadow hover:shadow-md transition">
+                      <div class="flex justify-between items-center">
+                        <h4 class="font-bold {{ text_color }}">{{ alert.alert_type }}</h4>
+                        <span class="text-sm {{ text_color }}">{{ alert.severity|capfirst }}</span>
+                      </div>
+                      <p class="mt-2 text-sm {{ text_color }}">{{ alert.description }}</p>
+                    </div>
+                  {% endwith %}
+                {% elif severity == 'warning' %}
+                  {% with bg_color="bg-yellow-50 dark:bg-yellow-900" border_color="border-yellow-300 dark:border-yellow-600" text_color="text-yellow-700 dark:text-yellow-400" %}
+                    <div class="{{ bg_color }} {{ border_color }} border rounded-xl p-4 shadow hover:shadow-md transition">
+                      <div class="flex justify-between items-center">
+                        <h4 class="font-bold {{ text_color }}">{{ alert.alert_type }}</h4>
+                        <span class="text-sm {{ text_color }}">{{ alert.severity|capfirst }}</span>
+                      </div>
+                      <p class="mt-2 text-sm {{ text_color }}">{{ alert.description }}</p>
+                    </div>
+                  {% endwith %}
+                {% else %}
+                  {% with bg_color="bg-green-50 dark:bg-green-900" border_color="border-green-300 dark:border-green-600" text_color="text-green-700 dark:text-green-400" %}
+                    <div class="{{ bg_color }} {{ border_color }} border rounded-xl p-4 shadow hover:shadow-md transition">
+                      <div class="flex justify-between items-center">
+                        <h4 class="font-bold {{ text_color }}">{{ alert.alert_type }}</h4>
+                        <span class="text-sm {{ text_color }}">{{ alert.severity|capfirst }}</span>
+                      </div>
+                      <p class="mt-2 text-sm {{ text_color }}">{{ alert.description }}</p>
+                    </div>
+                  {% endwith %}
+                {% endif %}
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endfor %}
       </div>
-    </section>
-    <section id="report-section" class="dashboard-section" aria-labelledby="report-heading" role="tabpanel">
-      <div class="report-board">
-        <h2 id="report-heading">Historical Weather Report</h2>
-        <form id="report-form" method="get" style="margin-bottom:1.5rem;">
-          <input type="text" name="location" placeholder="City or coordinates" required>
-          <input type="date" name="start_date" required>
-          <input type="date" name="end_date" required>
-          <button type="submit">Preview Report</button>
-          <button id="download-pdf" type="button" style="display:none;">Download PDF</button>
+    {% else %}
+      <div class="bg-green-50 dark:bg-green-900 border border-green-300 dark:border-green-600 rounded-xl p-6 shadow">
+        <p class="text-green-700 dark:text-green-400 font-semibold">✅ No active weather alerts.</p>
+      </div>
+    {% endif %}
+
+  </div>
+</section>
+ 
+
+    <!-- Favorites -->
+    <section id="favorites-section" class="dashboard-section hidden">
+      <div class="bg-white dark:bg-gray-800 shadow-lg rounded-2xl p-6">
+        <h3 class="text-xl font-bold text-blue-600 dark:text-blue-400">⭐ Your Favorite Locations</h3>
+        <ul class="mt-4 space-y-3">
+          {% for userloc in user.locations.all %}
+          <li class="flex items-center gap-3 bg-slate-100 dark:bg-gray-700 p-2 rounded-lg">
+            <form method="get" action="{% url 'weather_dashboard' %}">
+              <input type="hidden" name="location" value="{{ userloc.location.name }}">
+              <button type="submit" class="text-blue-600 hover:underline dark:text-blue-300">
+                {{ userloc.location.name }}
+              </button>
+            </form>
+            {% if not userloc.is_default %}
+              <a href="{% url 'set_default_location' userloc.location.id %}" class="text-xs text-slate-500 dark:text-gray-400">(Set Default)</a>
+            {% endif %}
+            <a href="{% url 'remove_favorite_location' userloc.location.id %}" class="text-red-500">❌</a>
+          </li>
+          {% empty %}
+          <li class="text-gray-600 dark:text-gray-400">No favorite locations yet.</li>
+          {% endfor %}
+        </ul>
+        <form method="post" action="{% url 'add_favorite_location' %}" class="mt-5 flex gap-2">
+          {% csrf_token %}
+          <input type="text" name="name" placeholder="City name" class="border rounded px-3 py-2 flex-1 dark:bg-gray-700 dark:border-gray-600" required>
+          <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">Add</button>
         </form>
-        <div id="report-preview"></div>
-        <div id="report-error" style="color:red;"></div>
       </div>
     </section>
+
+<!-- Report Section -->
+<section id="report-section" class="dashboard-section hidden">
+  <div class="bg-white dark:bg-gray-800 shadow-lg rounded-2xl p-6">
+    <h2 class="text-xl font-bold text-slate-700 dark:text-gray-200">📑 Historical Weather Report</h2>
+
+    <!-- Report Form -->
+    <form id="report-form" method="get" class="mt-5 flex flex-wrap gap-3">
+      <input type="text" name="location" placeholder="City or coordinates" class="border rounded px-3 py-2 dark:bg-gray-700 dark:border-gray-600" required>
+      <input type="date" name="start_date" class="border rounded px-3 py-2 dark:bg-gray-700 dark:border-gray-600" required>
+      <input type="date" name="end_date" class="border rounded px-3 py-2 dark:bg-gray-700 dark:border-gray-600" required>
+      <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">Preview</button>
+    </form>
+
+    <!-- Loading Spinner -->
+    <div id="report-loading" class="hidden mt-4 text-blue-600 dark:text-blue-400 flex items-center gap-2">
+      <svg class="animate-spin h-5 w-5 text-blue-600 dark:text-blue-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+      </svg>
+      <span>Fetching data...</span>
+    </div>
+
+    <!-- Preview & Errors -->
+    <div id="report-preview" class="mt-5 text-sm"></div>
+    <div id="report-error" class="text-red-600 mt-2"></div>
+
+    <!-- Download PDF Button -->
+    <button id="download-pdf" type="button" class="hidden mt-4 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg">
+      Download PDF
+    </button>
+  </div>
+</section>
+
+<script>
+  const reportForm = document.getElementById("report-form");
+  const previewDiv = document.getElementById("report-preview");
+  const errorDiv = document.getElementById("report-error");
+  const downloadBtn = document.getElementById("download-pdf");
+  const loadingDiv = document.getElementById("report-loading");
+
+  reportForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    previewDiv.innerHTML = "";
+    errorDiv.textContent = "";
+    downloadBtn.classList.add("hidden");
+
+    const params = new URLSearchParams(new FormData(reportForm));
+
+    // Show loading before fetch
+    loadingDiv.classList.remove("hidden");
+
+    try {
+      const response = await fetch("{% url 'weather_report' %}?" + params.toString());
+      const data = await response.json();
+
+      // Hide loading after fetch
+      loadingDiv.classList.add("hidden");
+
+      if (data.error) {
+        errorDiv.textContent = data.error;
+        return;
+      }
+
+      if (!data.preview || data.preview.length === 0) {
+        previewDiv.innerHTML = `<p class="text-gray-600 dark:text-gray-400">No data available for the selected range.</p>`;
+        return;
+      }
+
+      // Build preview table
+      let table = `<table class="min-w-full border border-slate-200 dark:border-gray-600 text-xs">
+        <thead class="bg-slate-100 dark:bg-gray-600 text-slate-700 dark:text-gray-200">
+          <tr>
+            <th class="p-2 border">Date</th>
+            <th class="p-2 border">Avg Temp (°C)</th>
+            <th class="p-2 border">Humidity (%)</th>
+            <th class="p-2 border">Condition</th>
+            <th class="p-2 border">Max Temp (°C)</th>
+            <th class="p-2 border">Min Temp (°C)</th>
+            <th class="p-2 border">Precip (mm)</th>
+          </tr>
+        </thead>
+        <tbody>`;
+
+      data.preview.forEach(row => {
+        table += `<tr class="border-t border-slate-200 dark:border-gray-600">
+          <td class="p-2 border">${row.date}</td>
+          <td class="p-2 border">${row.avgtemp_c ?? "N/A"}</td>
+          <td class="p-2 border">${row.avghumidity ?? "N/A"}</td>
+          <td class="p-2 border">${row.condition ?? "N/A"}</td>
+          <td class="p-2 border">${row.maxtemp_c ?? "N/A"}</td>
+          <td class="p-2 border">${row.mintemp_c ?? "N/A"}</td>
+          <td class="p-2 border">${row.precip_mm ?? "N/A"}</td>
+        </tr>`;
+      });
+
+      table += `</tbody></table>`;
+      previewDiv.innerHTML = table;
+
+      // Show download PDF button
+      downloadBtn.classList.remove("hidden");
+      downloadBtn.onclick = () => {
+        window.open("{% url 'download_report_pdf' %}?" + params.toString(), "_blank");
+      };
+
+    } catch (err) {
+      loadingDiv.classList.add("hidden"); // hide loading on error
+      errorDiv.textContent = "Failed to fetch report: " + err.message;
+    }
+  });
+</script>
+
+
+
   </main>
 </div>
 
+<!-- Chart.js -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
 <script>
-  // Dashboard tab navigation
-  const navLinks = document.querySelectorAll(".dashboard-navbar a");
+  // Tab navigation
+  const navLinks = document.querySelectorAll(".nav-link");
   const sections = document.querySelectorAll(".dashboard-section");
   navLinks.forEach((link) => {
-    link.addEventListener("click", function (e) {
+    link.addEventListener("click", (e) => {
       e.preventDefault();
-      navLinks.forEach((l) => {
-        l.classList.remove("active");
-        l.setAttribute("aria-selected", "false");
-      });
-      sections.forEach((s) => s.classList.remove("active"));
-      this.classList.add("active");
-      this.setAttribute("aria-selected", "true");
-      document.getElementById(this.dataset.section).classList.add("active");
-    });
-    link.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" || e.key === " ") {
-        this.click();
-      }
+      navLinks.forEach((l) => l.classList.remove("text-blue-600","border-b-2","border-blue-600"));
+      sections.forEach((s) => s.classList.add("hidden"));
+      link.classList.add("text-blue-600","border-b-2","border-blue-600");
+      document.getElementById(link.dataset.section).classList.remove("hidden");
     });
   });
 
-  // Auto-fetch lat/lon when city is entered in favorites
-  const cityInput = document.getElementById('fav-city-input');
-  const latInput = document.getElementById('fav-lat-input');
-  const lonInput = document.getElementById('fav-lon-input');
-  const statusDiv = document.getElementById('fav-location-status');
-  let lastFetch = "";
-
-  async function fetchLatLon() {
-    const city = cityInput.value.trim();
-    if (!city || city === lastFetch) return;
-    statusDiv.textContent = "Searching for coordinates...";
-    try {
-      const resp = await fetch(`/api/search_city/?q=${encodeURIComponent(city)}`);
-      const data = await resp.json();
-      if (data.lat && data.lon) {
-        latInput.value = data.lat;
-        lonInput.value = data.lon;
-        statusDiv.textContent = `Found: ${data.name}, ${data.country} (${data.lat}, ${data.lon})`;
-        lastFetch = city;
-      } else {
-        statusDiv.textContent = "No location found. Please check the city name.";
-        latInput.value = "";
-        lonInput.value = "";
-      }
-    } catch (e) {
-      statusDiv.textContent = "Error fetching coordinates.";
-    }
+  // Dark mode detection
+  function isDarkMode() {
+    return document.documentElement.classList.contains("dark");
   }
-  cityInput && cityInput.addEventListener('blur', fetchLatLon);
-  cityInput && cityInput.addEventListener('change', fetchLatLon);
 
-  // Weather Chart Rendering
-  document.addEventListener('DOMContentLoaded', function() {
-    const ctx = document.getElementById('weatherChart').getContext('2d');
-    const weatherChart = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: {{ chart_labels|safe }},
-        datasets: [
-          {
-            label: 'Max Temperature (°C)',
-            data: {{ chart_maxtemps|safe }},
-            borderColor: 'rgba(54,162,235,1)',
-            backgroundColor: 'rgba(54,162,235,0.15)',
-            fill: true,
-            tension: 0.35,
-            pointRadius: 4,
-            pointBackgroundColor: 'rgba(54,162,235,1)'
-          },
-          {
-            label: 'Min Temperature (°C)',
-            data: {{ chart_mintemps|safe }},
-            borderColor: 'rgba(255,99,132,1)',
-            backgroundColor: 'rgba(255,99,132,0.12)',
-            fill: true,
-            tension: 0.35,
-            pointRadius: 4,
-            pointBackgroundColor: 'rgba(255,99,132,1)'
-          },
-          {
-            label: 'Avg Humidity (%)',
-            data: {{ chart_humidity|safe }},
-            borderColor: 'rgba(0,200,120,1)',
-            backgroundColor: 'rgba(0,200,120,0.10)',
-            fill: true,
-            tension: 0.2,
-            yAxisID: 'y2',
-            pointRadius: 3,
-            pointBackgroundColor: 'rgba(0,200,120,1)'
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          y: {
-            beginAtZero: false,
-            title: { display: true, text: 'Temperature (°C)' }
-          },
-          y2: {
-            beginAtZero: true,
-            position: 'right',
-            grid: { drawOnChartArea: false },
-            title: { display: true, text: 'Humidity (%)' },
-            ticks: { color: 'rgba(0,200,120,1)' }
-          }
+  // Chart.js config for main chart
+  const ctx = document.getElementById("weatherChart").getContext("2d");
+  const weatherChart = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: {{ chart_labels|safe }},
+      datasets: [
+        {
+          label: "Max Temp (°C)",
+          data: {{ chart_maxtemps|safe }},
+          borderColor: "rgba(54,162,235,1)",
+          backgroundColor: "rgba(54,162,235,0.1)",
+          fill: true,
+          tension: 0.4
         },
-        plugins: {
-          legend: { display: true, position: 'top' }
+        {
+          label: "Min Temp (°C)",
+          data: {{ chart_mintemps|safe }},
+          borderColor: "rgba(255,99,132,1)",
+          backgroundColor: "rgba(255,99,132,0.1)",
+          fill: true,
+          tension: 0.4
+        },
+        {
+          label: "Humidity (%)",
+          data: {{ chart_humidity|safe }},
+          borderColor: "rgba(75,192,75,1)",
+          backgroundColor: "rgba(75,192,75,0.15)",
+          fill: true,
+          tension: 0.4,
+          yAxisID: 'y1'
         }
+      ]
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: "index", intersect: false },
+      plugins: { 
+        legend: { 
+          labels: { color: isDarkMode() ? "#d1d5db" : "#374151" }
+        } 
+      },
+      scales: {
+        x: { ticks: { color: isDarkMode() ? "#9ca3af" : "#6b7280" } },
+        y: { 
+          ticks: { color: isDarkMode() ? "#9ca3af" : "#6b7280" },
+          title: { display: true, text: "Temperature (°C)" }
+        },
+        y1: {
+          position: "right",
+          grid: { drawOnChartArea: false },
+          ticks: { color: isDarkMode() ? "#9ca3af" : "#6b7280" },
+          title: { display: true, text: "Humidity (%)" }
+        }
+      },
+      animation: {
+        duration: 1000,
+        easing: "easeOutQuart"
+      }
+    }
+  });
+
+  // Re-render on dark mode toggle
+  const observer = new MutationObserver(() => weatherChart.update());
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+
+  // Forecast sparklines
+  const sparklineData = {{ sparkline_data|safe }};
+  sparklineData.forEach((dayData, index) => {
+    const ctx = document.getElementById(`sparkline-${index+1}`);
+    if (ctx) {
+      new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: dayData.labels,
+          datasets: [
+            {
+              label: "Temp (°C)",
+              data: dayData.temps,
+              borderColor: "rgba(54,162,235,1)",
+              backgroundColor: "rgba(54,162,235,0.1)",
+              fill: true,
+              tension: 0.4
+            },
+            {
+              label: "Humidity (%)",
+              data: dayData.humidity,
+              borderColor: "rgba(75,192,75,1)",
+              backgroundColor: "rgba(75,192,75,0.15)",
+              fill: true,
+              tension: 0.4,
+              yAxisID: "y1"
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { display: false }, y: { display: false }, y1: { display: false } },
+          elements: { point: { radius: 0 } }
+        }
+      });
+    }
+  });
+
+  // Toggle hourly forecast expansion
+  document.querySelectorAll(".toggle-hourly").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const target = document.getElementById(btn.dataset.target);
+      if (target.classList.contains("hidden")) {
+        target.classList.remove("hidden");
+        btn.textContent = "Hide 24-hour Forecast ⏶";
+      } else {
+        target.classList.add("hidden");
+        btn.textContent = "Show 24-hour Forecast ⏷";
       }
     });
-    // Dynamically resize chart to full width
-    function resizeChart() {
-      const chartCanvas = document.getElementById('weatherChart');
-      chartCanvas.width = window.innerWidth;
-    }
-    window.addEventListener('resize', resizeChart);
-    resizeChart();
   });
-
-  // Historical Report AJAX Preview
-  document.getElementById('report-form').addEventListener('submit', async function(e) {
-    e.preventDefault();
-    const form = e.target;
-    const params = new URLSearchParams(new FormData(form)).toString();
-    const previewDiv = document.getElementById('report-preview');
-    const errorDiv = document.getElementById('report-error');
-    const downloadBtn = document.getElementById('download-pdf');
-    previewDiv.innerHTML = "Loading report...";
-    errorDiv.textContent = "";
-    downloadBtn.style.display = "none";
-    try {
-      const resp = await fetch(`/api/weather_report/?${params}`);
-      const data = await resp.json();
-      if (data.preview) {
-        let html = `<table style="width:100%;border-collapse:collapse;"><tr><th>Date</th><th>Max Temp (°C)</th><th>Min Temp (°C)</th><th>Avg Temp (°C)</th><th>Humidity (%)</th><th>Precip (mm)</th><th>Condition</th></tr>`;
-        data.preview.forEach(row => {
-          html += `<tr>
-            <td>${row.date}</td>
-            <td>${row.maxtemp_c}</td>
-            <td>${row.mintemp_c}</td>
-            <td>${row.avgtemp_c ?? ''}</td>
-            <td>${row.avghumidity}</td>
-            <td>${row.precip_mm}</td>
-            <td>${row.condition}</td>
-          </tr>`;
-        });
-        html += `</table>`;
-        previewDiv.innerHTML = html;
-        downloadBtn.style.display = "inline-block";
-      } else {
-        previewDiv.innerHTML = "";
-        errorDiv.textContent = data.error || "No data.";
-        downloadBtn.style.display = "none";
-      }
-    } catch (err) {
-      previewDiv.innerHTML = "";
-      errorDiv.textContent = "Failed to fetch report.";
-      downloadBtn.style.display = "none";
-    }
-  });
-
-  document.getElementById('download-pdf').addEventListener('click', function () {
-    const form = document.getElementById('report-form');
-    const params = new URLSearchParams(new FormData(form)).toString();
-    window.open(`/api/download_report_pdf/?${params}`, '_blank');
-  });
-
-  // [existing Chart.js and favorite city AJAX unchanged]
 </script>
+
 {% endblock %}

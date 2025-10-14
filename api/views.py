@@ -2,14 +2,13 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect, get_object_or_404
 from django.conf import settings
 from django.contrib import messages
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
 from django.views.decorators.http import require_GET
-import requests
 from django.template.loader import render_to_string
-from django.http import HttpResponse
 import weasyprint
-from .models import Location, UserLocation
+from .models import Location, UserLocation, WeatherAlert
 from . import utils
+import requests
 
 @login_required
 def weather_dashboard(request):
@@ -35,6 +34,16 @@ def weather_dashboard(request):
     chart_maxtemps = []
     chart_mintemps = []
     chart_humidity = []
+    sparkline_data = []
+    for day in forecast_data.get('forecastday', []):
+        hours = day['hour']
+        temps = [h['temp_c'] for h in hours]
+        humidity = [h['humidity'] for h in hours]
+        sparkline_data.append({
+            "labels": [h['time'].split(' ')[1] for h in hours],  # just time (HH:MM)
+            "temps": temps,
+            "humidity": humidity
+        })
 
     if api_key:
         raw_weather = utils.fetch_weather_updates(api_key, query)
@@ -100,19 +109,61 @@ def weather_dashboard(request):
         if raw_alerts:
             alerts_data = raw_alerts
 
+    # --- Local Alerts from DB ---
+    try:
+        location_obj = Location.objects.get(name__iexact=query)
+        local_alerts = WeatherAlert.objects.filter(location=location_obj, is_active=True)
+    except Location.DoesNotExist:
+        local_alerts = WeatherAlert.objects.none()
+
+    # --- Merge & Categorize Alerts ---
+    all_alerts = []
+
+    # API alerts
+    if alerts_data and 'alerts' in alerts_data:
+        for alert in alerts_data['alerts']:
+            all_alerts.append({
+                "source": "API",
+                "alert_type": alert.get('event', 'Weather Alert'),
+                "message": alert.get('description', ''),
+                "severity": alert.get('severity', 'info').lower(),
+                "start_time": alert.get('start'),
+                "end_time": alert.get('end'),
+            })
+
+    # Local alerts
+    for alert in local_alerts:
+        all_alerts.append({
+            "source": "Local",
+            "alert_type": alert.alert_type,
+            "message": alert.message,
+            "severity": alert.severity.lower(),
+            "start_time": alert.start_time,
+            "end_time": alert.end_time,
+        })
+
+    # Categorize alerts
+    categorized_alerts = {
+        "info": [a for a in all_alerts if a['severity'] == 'info'],
+        "warning": [a for a in all_alerts if a['severity'] == 'warning'],
+        "critical": [a for a in all_alerts if a['severity'] == 'critical'],
+    }
+
     context = {
         'location': location_name or '',
         'location_data': location_data,
         'current': current_data,
         'forecast': forecast_data,
-        'alerts': alerts_data,
+        'alerts': categorized_alerts,
         # Chart.js data
         'chart_labels': chart_labels,
         'chart_maxtemps': chart_maxtemps,
         'chart_mintemps': chart_mintemps,
         'chart_humidity': chart_humidity,
+        "sparkline_data": sparkline_data,
     }
     return render(request, 'dashboard.html', context)
+
 
 @login_required
 def add_favorite_location(request):
@@ -207,7 +258,6 @@ def download_report_pdf(request):
     start_date = request.GET.get('start_date')
     end_date = request.GET.get('end_date')
 
-    # Validate input
     if not (location and start_date and end_date):
         return HttpResponse("Missing parameters", status=400)
 
@@ -227,12 +277,26 @@ def download_report_pdf(request):
         if "day" in day and "condition" in day["day"]
     ]
 
-    html_string = render_to_string('report_pdf.html', {
-        'location': location,
-        'start_date': start_date,
-        'end_date': end_date,
-        'report_rows': report_rows,
-    })
+    # Precompute chart points
+    x_step = 50
+    y_base = 180
+    points_max = []
+    points_min = []
+
+    for i, row in enumerate(report_rows):
+        points_max.append(f"{50 + i * x_step},{y_base - row['maxtemp_c']}")
+        points_min.append(f"{50 + i * x_step},{y_base - row['mintemp_c']}")
+
+    context = {
+        "location": location,
+        "start_date": start_date,
+        "end_date": end_date,
+        "report_rows": report_rows,
+        "points_max": " ".join(points_max),
+        "points_min": " ".join(points_min),
+    }
+
+    html_string = render_to_string('report_pdf.html', context)
     pdf_file = weasyprint.HTML(string=html_string).write_pdf()
     response = HttpResponse(pdf_file, content_type='application/pdf')
     response['Content-Disposition'] = f'attachment; filename="weather_report_{location}_{start_date}_to_{end_date}.pdf"'
