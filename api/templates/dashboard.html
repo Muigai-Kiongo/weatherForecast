@@ -25,14 +25,28 @@
     <a href="#" class="nav-link text-slate-600 dark:text-gray-300 hover:text-blue-600" data-section="forecast-section">Forecast</a>
     <a href="#" class="nav-link text-slate-600 dark:text-gray-300 hover:text-blue-600" data-section="alerts-section">Alerts</a>
     <a href="#" class="nav-link text-slate-600 dark:text-gray-300 hover:text-blue-600" data-section="favorites-section">Favourites</a>
+    <a href="#" class="nav-link text-slate-600 dark:text-gray-300 hover:text-blue-600" data-section="analytics-section">Analytics</a>
     <a href="#" class="nav-link text-slate-600 dark:text-gray-300 hover:text-blue-600" data-section="report-section">Report</a>
   </nav>
+
+  <!-- Data Source Toggle -->
+  <div class="flex justify-center py-4 bg-white dark:bg-gray-800 border-b dark:border-gray-700 shadow-sm">
+    <div class="bg-slate-100 dark:bg-gray-700 p-1 rounded-lg inline-flex shadow-inner">
+      <button id="toggle-api" class="px-6 py-2 rounded-md font-semibold text-sm transition-all duration-300 bg-white dark:bg-gray-600 text-blue-600 shadow">
+        Global API
+      </button>
+      <button id="toggle-local" class="px-6 py-2 rounded-md font-semibold text-sm transition-all duration-300 text-slate-500 dark:text-gray-300 hover:text-slate-800 dark:hover:text-white">
+        Local News
+      </button>
+    </div>
+  </div>
 
   <main class="px-6 py-8 space-y-10">
 
     <!-- Current Weather -->
     <section id="current-section" class="dashboard-section active">
-      <div class="bg-white dark:bg-gray-800 shadow-lg rounded-2xl p-6 flex flex-col sm:flex-row items-center gap-6">
+      <!-- API Current -->
+      <div class="source-api bg-white dark:bg-gray-800 shadow-lg rounded-2xl p-6 flex flex-col sm:flex-row items-center gap-6">
         {% if current %}
           {% if current.condition.icon %}
             <img src="https:{{ current.condition.icon }}" alt="{{ current.condition.text }}" class="w-28 h-28" />
@@ -46,12 +60,32 @@
             <p><strong>☀️ UV Index:</strong> {{ current.uv }}</p>
           </div>
         {% else %}
-          <p class="text-gray-600 dark:text-gray-400">No current weather data available.</p>
+          <p class="text-gray-600 dark:text-gray-400">No current API weather data available.</p>
+        {% endif %}
+      </div>
+
+      <!-- Local Current -->
+      <div class="source-local hidden bg-green-50 dark:bg-gray-800 shadow-lg rounded-2xl p-6 flex flex-col sm:flex-row items-center gap-6 border border-green-200 dark:border-green-800">
+        {% if local_current %}
+          {% if local_current.weather_icon %}
+            <img src="https:{{ local_current.weather_icon }}" alt="{{ local_current.weather_description }}" class="w-28 h-28" />
+          {% endif %}
+          <div class="space-y-2 text-green-800 dark:text-green-300">
+            <h3 class="text-xl font-bold">Latest Local Update</h3>
+            <p><strong>🌡 Temperature:</strong> {{ local_current.temperature }} °C</p>
+            <p><strong>☁️ Condition:</strong> {{ local_current.weather_description }}</p>
+            <p><strong>💧 Humidity:</strong> {{ local_current.humidity }}%</p>
+            <p><strong>🌬 Wind:</strong> {{ local_current.wind_speed }} m/s</p>
+            <p><strong>🌧 Precipitation:</strong> {{ local_current.precipitation }} mm</p>
+            <p class="text-sm opacity-75">Posted: {{ local_current.forecast_time|date:"D, M d, Y H:i" }}</p>
+          </div>
+        {% else %}
+          <p class="text-gray-600 dark:text-gray-400">No local updates available.</p>
         {% endif %}
       </div>
 
       <!-- Chart -->
-      <div class="mt-8 bg-white dark:bg-gray-800 shadow-lg rounded-2xl p-6">
+      <div class="source-api mt-8 bg-white dark:bg-gray-800 shadow-lg rounded-2xl p-6">
         <h2 class="text-center text-xl font-bold text-blue-600 dark:text-blue-400 mb-4">📊 Temperature &amp; Humidity Trends</h2>
         <canvas id="weatherChart" class="w-full h-72"></canvas>
       </div>
@@ -61,8 +95,34 @@
     <section id="forecast-section" class="dashboard-section hidden">
       <div class="bg-white dark:bg-gray-800 shadow-lg rounded-2xl p-6">
         <h2 class="text-xl font-bold text-slate-700 dark:text-gray-200">📅 Forecast</h2>
+        
+        {% if local_forecasts %}
+        <div class="mt-6 mb-8 source-local hidden">
+          <h3 class="text-lg font-semibold text-green-600 dark:text-green-400">Local Admin Forecasts</h3>
+          <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mt-4">
+            {% for lf in local_forecasts %}
+            <div class="bg-green-50 dark:bg-gray-700 p-5 rounded-xl shadow border border-green-200 dark:border-green-800 hover:shadow-md transition">
+              <h4 class="text-green-700 dark:text-green-300 font-bold">{{ lf.forecast_time|date:"D, M d, Y H:i" }}</h4>
+              <div class="flex gap-4 mt-3 items-center">
+                {% if lf.weather_icon %}
+                <img src="https:{{ lf.weather_icon }}" alt="{{ lf.weather_description }}" class="w-14 h-14" />
+                {% endif %}
+                <div class="text-sm space-y-1 flex-1">
+                  <p><strong>Temp:</strong> {{ lf.temperature }} °C</p>
+                  <p><strong>Humidity:</strong> {{ lf.humidity }}%</p>
+                  <p><strong>Wind:</strong> {{ lf.wind_speed }} m/s</p>
+                  <p><strong>Precipitation:</strong> {{ lf.precipitation }} mm</p>
+                  <p><strong>Condition:</strong> {{ lf.weather_description }}</p>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
         {% if forecast.forecastday %}
-        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
+        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6 source-api">
           {% for day in forecast.forecastday %}
           <div class="bg-blue-50 dark:bg-gray-700 p-5 rounded-xl shadow hover:shadow-md transition">
             <h3 class="text-blue-700 dark:text-blue-300 font-semibold">{{ day.date }}</h3>
@@ -120,7 +180,7 @@
           {% endfor %}
         </div>
         {% else %}
-        <p class="text-gray-600 dark:text-gray-400">No forecast data available.</p>
+        <p class="text-gray-600 dark:text-gray-400 source-api">No forecast data available.</p>
         {% endif %}
       </div>
     </section>
@@ -145,32 +205,32 @@
               {% for alert in alert_list %}
                 {% if severity == 'critical' %}
                   {% with bg_color="bg-red-50 dark:bg-red-900" border_color="border-red-300 dark:border-red-600" text_color="text-red-700 dark:text-red-400" %}
-                    <div class="{{ bg_color }} {{ border_color }} border rounded-xl p-4 shadow hover:shadow-md transition">
+                    <div class="source-{{ alert.source|lower }} {{ bg_color }} {{ border_color }} border rounded-xl p-4 shadow hover:shadow-md transition">
                       <div class="flex justify-between items-center">
                         <h4 class="font-bold {{ text_color }}">{{ alert.alert_type }}</h4>
                         <span class="text-sm {{ text_color }}">{{ alert.severity|capfirst }}</span>
                       </div>
-                      <p class="mt-2 text-sm {{ text_color }}">{{ alert.description }}</p>
+                      <p class="mt-2 text-sm {{ text_color }}">{{ alert.message }}</p>
                     </div>
                   {% endwith %}
                 {% elif severity == 'warning' %}
                   {% with bg_color="bg-yellow-50 dark:bg-yellow-900" border_color="border-yellow-300 dark:border-yellow-600" text_color="text-yellow-700 dark:text-yellow-400" %}
-                    <div class="{{ bg_color }} {{ border_color }} border rounded-xl p-4 shadow hover:shadow-md transition">
+                    <div class="source-{{ alert.source|lower }} {{ bg_color }} {{ border_color }} border rounded-xl p-4 shadow hover:shadow-md transition">
                       <div class="flex justify-between items-center">
                         <h4 class="font-bold {{ text_color }}">{{ alert.alert_type }}</h4>
                         <span class="text-sm {{ text_color }}">{{ alert.severity|capfirst }}</span>
                       </div>
-                      <p class="mt-2 text-sm {{ text_color }}">{{ alert.description }}</p>
+                      <p class="mt-2 text-sm {{ text_color }}">{{ alert.message }}</p>
                     </div>
                   {% endwith %}
                 {% else %}
                   {% with bg_color="bg-green-50 dark:bg-green-900" border_color="border-green-300 dark:border-green-600" text_color="text-green-700 dark:text-green-400" %}
-                    <div class="{{ bg_color }} {{ border_color }} border rounded-xl p-4 shadow hover:shadow-md transition">
+                    <div class="source-{{ alert.source|lower }} {{ bg_color }} {{ border_color }} border rounded-xl p-4 shadow hover:shadow-md transition">
                       <div class="flex justify-between items-center">
                         <h4 class="font-bold {{ text_color }}">{{ alert.alert_type }}</h4>
                         <span class="text-sm {{ text_color }}">{{ alert.severity|capfirst }}</span>
                       </div>
-                      <p class="mt-2 text-sm {{ text_color }}">{{ alert.description }}</p>
+                      <p class="mt-2 text-sm {{ text_color }}">{{ alert.message }}</p>
                     </div>
                   {% endwith %}
                 {% endif %}
@@ -249,6 +309,50 @@
     <button id="download-pdf" type="button" class="hidden mt-4 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg">
       Download PDF
     </button>
+  </div>
+</section>
+
+<!-- Analytics Section -->
+<section id="analytics-section" class="dashboard-section hidden">
+  <div class="space-y-6">
+    <h2 class="text-2xl font-bold text-slate-700 dark:text-gray-200 mb-6">📈 Dashboard Analytics</h2>
+    
+    <!-- Scorecards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div class="bg-blue-50 dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-blue-100 dark:border-gray-700 flex flex-col items-center justify-center text-center">
+        <span class="text-4xl mb-2">⚠️</span>
+        <h4 class="text-sm font-semibold text-slate-500 dark:text-gray-400 uppercase tracking-wider">Active Alerts</h4>
+        <p class="text-3xl font-bold text-blue-700 dark:text-blue-400 mt-2">{{ total_active_alerts }}</p>
+      </div>
+      
+      <div class="bg-purple-50 dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-purple-100 dark:border-gray-700 flex flex-col items-center justify-center text-center">
+        <span class="text-4xl mb-2">⭐</span>
+        <h4 class="text-sm font-semibold text-slate-500 dark:text-gray-400 uppercase tracking-wider">Most Popular</h4>
+        <p class="text-2xl font-bold text-purple-700 dark:text-purple-400 mt-2">{{ popular_location }}</p>
+      </div>
+
+      <div class="bg-orange-50 dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-orange-100 dark:border-gray-700 flex flex-col items-center justify-center text-center">
+        <span class="text-4xl mb-2">🌡️</span>
+        <h4 class="text-sm font-semibold text-slate-500 dark:text-gray-400 uppercase tracking-wider">Local Avg Temp</h4>
+        <p class="text-3xl font-bold text-orange-700 dark:text-orange-400 mt-2">{{ avg_temp }} °C</p>
+      </div>
+
+      <div class="bg-teal-50 dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-teal-100 dark:border-gray-700 flex flex-col items-center justify-center text-center">
+        <span class="text-4xl mb-2">🌧️</span>
+        <h4 class="text-sm font-semibold text-slate-500 dark:text-gray-400 uppercase tracking-wider">Local Rainfall</h4>
+        <p class="text-3xl font-bold text-teal-700 dark:text-teal-400 mt-2">{{ total_precip }} mm</p>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="bg-white dark:bg-gray-800 shadow-lg rounded-2xl p-6 mt-8">
+      <h3 class="text-lg font-bold text-slate-700 dark:text-gray-200 mb-4 text-center">Local Weather Condition Distribution</h3>
+      <div class="flex justify-center">
+        <div class="w-full max-w-md">
+          <canvas id="conditionChart" class="w-full h-64"></canvas>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -339,6 +443,35 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
+  // Data Source Toggle logic
+  const toggleApi = document.getElementById("toggle-api");
+  const toggleLocal = document.getElementById("toggle-local");
+  const apiElements = document.querySelectorAll(".source-api");
+  const localElements = document.querySelectorAll(".source-local");
+
+  function setDataSource(source) {
+    if (source === 'api') {
+      toggleApi.classList.add("bg-white", "dark:bg-gray-600", "text-blue-600", "shadow");
+      toggleApi.classList.remove("text-slate-500", "dark:text-gray-300");
+      toggleLocal.classList.remove("bg-white", "dark:bg-gray-600", "text-blue-600", "shadow");
+      toggleLocal.classList.add("text-slate-500", "dark:text-gray-300");
+      
+      apiElements.forEach(el => el.classList.remove("hidden"));
+      localElements.forEach(el => el.classList.add("hidden"));
+    } else {
+      toggleLocal.classList.add("bg-white", "dark:bg-gray-600", "text-blue-600", "shadow");
+      toggleLocal.classList.remove("text-slate-500", "dark:text-gray-300");
+      toggleApi.classList.remove("bg-white", "dark:bg-gray-600", "text-blue-600", "shadow");
+      toggleApi.classList.add("text-slate-500", "dark:text-gray-300");
+      
+      localElements.forEach(el => el.classList.remove("hidden"));
+      apiElements.forEach(el => el.classList.add("hidden"));
+    }
+  }
+
+  toggleApi.addEventListener("click", () => setDataSource('api'));
+  toggleLocal.addEventListener("click", () => setDataSource('local'));
+
   // Tab navigation
   const navLinks = document.querySelectorAll(".nav-link");
   const sections = document.querySelectorAll(".dashboard-section");
@@ -420,8 +553,50 @@
   });
 
   // Re-render on dark mode toggle
-  const observer = new MutationObserver(() => weatherChart.update());
+  const observer = new MutationObserver(() => {
+    weatherChart.update();
+    if (typeof conditionChart !== 'undefined') conditionChart.update();
+  });
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+
+  // Condition Pie Chart
+  const condCtx = document.getElementById("conditionChart");
+  if (condCtx) {
+    const condLabels = {{ cond_labels|safe }};
+    const condData = {{ cond_data|safe }};
+    if (condLabels.length > 0) {
+      window.conditionChart = new Chart(condCtx.getContext("2d"), {
+        type: "doughnut",
+        data: {
+          labels: condLabels,
+          datasets: [{
+            data: condData,
+            backgroundColor: [
+              'rgba(255, 99, 132, 0.7)',
+              'rgba(54, 162, 235, 0.7)',
+              'rgba(255, 206, 86, 0.7)',
+              'rgba(75, 192, 192, 0.7)',
+              'rgba(153, 102, 255, 0.7)',
+              'rgba(255, 159, 64, 0.7)'
+            ],
+            borderColor: isDarkMode() ? '#1f2937' : '#ffffff',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: { color: isDarkMode() ? "#d1d5db" : "#374151" }
+            }
+          }
+        }
+      });
+    } else {
+      condCtx.parentElement.innerHTML = "<p class='text-gray-500 text-center mt-10'>No condition data available.</p>";
+    }
+  }
 
   // Forecast sparklines
   const sparklineData = {{ sparkline_data|safe }};

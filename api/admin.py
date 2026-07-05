@@ -30,6 +30,29 @@ class WeatherForecastAdmin(admin.ModelAdmin):
     list_display = ('location', 'forecast_time', 'temperature', 'humidity', 'wind_speed', 'precipitation', 'weather_description')
     search_fields = ('location__name', 'weather_description')
     list_filter = ('forecast_time',)
+    readonly_fields = ('weather_description', 'weather_icon')
+
+    def save_model(self, request, obj, form, change):
+        if obj.precipitation > 0:
+            if obj.temperature <= 0:
+                obj.weather_description = "Snowy"
+                obj.weather_icon = "//cdn.weatherapi.com/weather/64x64/day/326.png"
+            else:
+                obj.weather_description = "Rainy"
+                obj.weather_icon = "//cdn.weatherapi.com/weather/64x64/day/308.png"
+        elif obj.wind_speed > 20:
+            obj.weather_description = "Windy"
+            obj.weather_icon = "//cdn.weatherapi.com/weather/64x64/day/248.png"
+        elif obj.humidity > 70:
+            obj.weather_description = "Cloudy"
+            obj.weather_icon = "//cdn.weatherapi.com/weather/64x64/day/119.png"
+        elif obj.temperature > 20:
+            obj.weather_description = "Sunny"
+            obj.weather_icon = "//cdn.weatherapi.com/weather/64x64/day/113.png"
+        else:
+            obj.weather_description = "Clear"
+            obj.weather_icon = "//cdn.weatherapi.com/weather/64x64/day/113.png"
+        super().save_model(request, obj, form, change)
 
 @admin.register(WeatherAlert)
 class WeatherAlertAdmin(admin.ModelAdmin):

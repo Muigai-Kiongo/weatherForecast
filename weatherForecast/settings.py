@@ -33,6 +33,7 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
+    'jazzmin',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -130,3 +131,65 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
 WEATHER_API_KEY = os.environ.get('WEATHER_API_KEY', 'e8dcceb40ccf412180d152425250603')
+
+# --- JAZZMIN ADMIN SETTINGS ---
+JAZZMIN_SETTINGS = {
+    # title of the window (Will default to current_admin_site.site_title if absent or None)
+    "site_title": "Weather Admin",
+    
+    # Title on the login screen (19 chars max) (defaults to current_admin_site.site_header if absent or None)
+    "site_header": "Weather Forecast",
+    
+    # Title on the brand (19 chars max) (defaults to current_admin_site.site_header if absent or None)
+    "site_brand": "Weather Dashboard",
+    
+    # Welcome text on the login screen
+    "welcome_sign": "Welcome to the Weather Admin Dashboard",
+    
+    # Copyright on the footer
+    "copyright": "WeatherForecast Ltd",
+    
+    # Search model for global search
+    "search_model": ["auth.User", "api.Location"],
+    
+    # Field name on user model that contains avatar ImageField/URLField/Charfield or a callable that receives the user
+    "user_avatar": None,
+    
+    # Links to put along the top menu
+    "topmenu_links": [
+        {"name": "Home",  "url": "admin:index", "permissions": ["auth.view_user"]},
+        {"name": "View Site", "url": "/", "new_window": True},
+        {"model": "api.Location"},
+    ],
+    
+    # Custom icons for side menu apps/models See https://fontawesome.com/icons?d=gallery&m=free&v=5.0.0,5.1.0,5.1.1,5.1.2,5.2.0,5.3.0,5.4.0,5.5.0,5.6.0,5.7.0,5.8.0,5.8.1,5.8.2,5.9.0,5.10.0,5.10.1,5.10.2,5.11.2,5.12.0,5.12.1,5.13.0,5.13.1,5.14.0,5.15.0,5.15.1,5.15.2,5.15.3,5.15.4
+    "icons": {
+        "auth": "fas fa-users-cog",
+        "auth.user": "fas fa-user",
+        "auth.Group": "fas fa-users",
+        "api.Location": "fas fa-map-marker-alt",
+        "api.Profile": "fas fa-id-card",
+        "api.UserLocation": "fas fa-map-pin",
+        "api.WeatherForecast": "fas fa-cloud-sun",
+        "api.WeatherAlert": "fas fa-exclamation-triangle",
+        "api.Notification": "fas fa-bell",
+    },
+    
+    # Use modals instead of popups
+    "related_modal_active": True,
+
+    # UI Tweaks form builder
+    "show_ui_builder": False,
+}
+
+JAZZMIN_UI_TWEAKS = {
+    "navbar": "navbar-dark",
+    "theme": "darkly",
+    "sidebar": "sidebar-dark-primary",
+    "sidebar_nav_child_indent": True,
+    "sidebar_nav_compact_style": False,
+    "sidebar_nav_legacy_style": False,
+    "sidebar_nav_flat_style": True,
+    "theme_color": "default",
+    "dark_mode_theme": "darkly",
+}

@@ -38,8 +38,8 @@ class WeatherForecast(models.Model):
     humidity = models.FloatField()
     wind_speed = models.FloatField()
     precipitation = models.FloatField(default=0.0)
-    weather_description = models.CharField(max_length=255)
-    weather_icon = models.CharField(max_length=10, blank=True)
+    weather_description = models.CharField(max_length=255, blank=True)
+    weather_icon = models.CharField(max_length=100, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)  # Track last update time
     class Meta:

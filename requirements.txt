@@ -716,3 +716,4 @@ zope.event==4.4
 zope.interface==5.5.2
 zopfli==0.2.3.post1
 zstandard==0.20.0
+django-jazzmin==3.0.5

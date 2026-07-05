@@ -5,8 +5,9 @@ from django.contrib import messages
 from django.http import JsonResponse, HttpResponse
 from django.views.decorators.http import require_GET
 from django.template.loader import render_to_string
+from django.db.models import Count, Avg, Sum
 import weasyprint
-from .models import Location, UserLocation, WeatherAlert
+from .models import Location, UserLocation, WeatherAlert, WeatherForecast
 from . import utils
 import requests
 
@@ -109,12 +110,14 @@ def weather_dashboard(request):
         if raw_alerts:
             alerts_data = raw_alerts
 
-    # --- Local Alerts from DB ---
+    # --- Local Alerts and Forecasts from DB ---
     try:
         location_obj = Location.objects.get(name__iexact=query)
         local_alerts = WeatherAlert.objects.filter(location=location_obj, is_active=True)
+        local_forecasts = WeatherForecast.objects.filter(location=location_obj).order_by('-forecast_time')
     except Location.DoesNotExist:
         local_alerts = WeatherAlert.objects.none()
+        local_forecasts = WeatherForecast.objects.none()
 
     # --- Merge & Categorize Alerts ---
     all_alerts = []
@@ -149,12 +152,40 @@ def weather_dashboard(request):
         "critical": [a for a in all_alerts if a['severity'] == 'critical'],
     }
 
+    local_current = local_forecasts.first() if local_forecasts else None
+
+    # --- Analytics Calculations ---
+    total_active_alerts = WeatherAlert.objects.filter(is_active=True).count()
+    
+    popular_loc_qs = UserLocation.objects.values('location__name').annotate(count=Count('location')).order_by('-count').first()
+    popular_location = popular_loc_qs['location__name'] if popular_loc_qs else "N/A"
+    
+    local_stats = local_forecasts.aggregate(
+        avg_temp=Avg('temperature'),
+        total_precip=Sum('precipitation')
+    )
+    avg_temp = round(local_stats['avg_temp'], 1) if local_stats['avg_temp'] is not None else 0
+    total_precip = round(local_stats['total_precip'], 1) if local_stats['total_precip'] is not None else 0
+    
+    cond_dist = list(local_forecasts.values('weather_description').annotate(count=Count('id')))
+    cond_labels = [c['weather_description'] for c in cond_dist]
+    cond_data = [c['count'] for c in cond_dist]
+
     context = {
         'location': location_name or '',
         'location_data': location_data,
         'current': current_data,
+        'local_current': local_current,
         'forecast': forecast_data,
         'alerts': categorized_alerts,
+        'local_forecasts': local_forecasts,
+        # Analytics Data
+        'total_active_alerts': total_active_alerts,
+        'popular_location': popular_location,
+        'avg_temp': avg_temp,
+        'total_precip': total_precip,
+        'cond_labels': cond_labels,
+        'cond_data': cond_data,
         # Chart.js data
         'chart_labels': chart_labels,
         'chart_maxtemps': chart_maxtemps,
